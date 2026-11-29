@@ -1,0 +1,224 @@
+name: Race forecasts
+
+# FirstShift Race's own forecast collection (G1; Stuart 29 Nov 2026 13:37 "A Build it now", 13:45 "A New public forecast repo",
+# 13:33 "try to ensure they are as fresh as possible"). The same collection as Route's forecast job (firstshift-route,
+# .github/workflows/forecast.yml, scripts copied unchanged), in this public repository so its runs cost no paid GitHub minutes.
+# GitHub's clock starts the gate every 15 minutes; tools/gate.py collects at the planned times (after 01:45, 04:45, 07:45, 13:45 and
+# 19:45 UTC) and whenever GFS, ECMWF, AIFS, ICON-EU or AROME has a newer complete run than the one published.
+# Publishes forecast data only (packs, pre-routes, status.json) to the branch "site" of this repository; Race's own sites are built from it.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: do everything but publish'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: race-forecasts${{ inputs.dry_run && '-dry' || '' }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: g
+        run: python3 tools/gate.py
+
+  shared:
+    needs: gate
+    if: needs.gate.outputs.run == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile
+      - name: Fetch ECMWF IFS, AIFS, weather, waves and the ensemble once for every area
+        run: python3 scripts/fetch_shared.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared
+          path: work/_shared
+          retention-days: 1
+          compression-level: 0
+
+  area:
+    needs: [gate, shared]
+    if: always() && needs.gate.outputs.run == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [cervantes, fastnet, channel-area, northsea-area, irishsea-area, biscay-area, celtic-area, solent-area, tasman-area]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: shared
+          path: work/_shared
+      - name: The router page build.py copies beside each pack (Route's public one; never published here)
+        run: bash tools/route_app.sh
+      - name: Fetch forecasts and build the pack for ${{ matrix.area }}
+        env:
+          FS_STATUS_PART: status-${{ matrix.area }}.json
+          FS_SHARED: work/_shared
+        run: |
+          if [ "$(python3 -c "import json;print(json.load(open('config/areas.json')).get('${{ matrix.area }}','on'))" 2>/dev/null || echo on)" = off ]; then echo "${{ matrix.area }} is switched off"; exit 0; fi
+          python3 scripts/build.py ${{ matrix.area }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: area-${{ matrix.area }}
+          path: |
+            site/${{ matrix.area }}/pack
+            site/status-${{ matrix.area }}.json
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: [gate, area]
+    if: always() && needs.gate.outputs.run == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from what is published, so an area whose fetch failed keeps its last forecasts
+        run: |
+          git fetch -q origin +refs/heads/site:refs/remotes/origin/site || true
+          mkdir -p prev && (git archive origin/site | tar -x -C prev) || echo "no site branch yet"
+          mkdir -p site; for d in prev/*/; do n=$(basename "$d"); [ -d "prev/$n/pack" ] && mkdir -p "site/$n" && cp -r "prev/$n/pack" "site/$n/" || true; done
+          [ -f prev/status.json ] && cp prev/status.json site/status-previous.json || true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: area-*
+          path: new
+      - name: Lay the new packs over the old
+        run: |
+          for a in new/area-*; do n=${a#new/area-}; if [ -d "$a/$n/pack" ]; then rm -rf "site/$n/pack"; mkdir -p "site/$n"; cp -r "$a/$n/pack" "site/$n/"; echo "new forecasts: $n"; else echo "kept the last forecasts: $n"; fi; cp "$a"/status-*.json site/ 2>/dev/null || true; done
+          python3 - <<'PY'
+          import json, glob, os, time
+          prev = {}
+          try: prev = json.load(open('site/status-previous.json'))
+          except Exception: pass
+          src = dict(prev.get('sources', {})); rec = dict(prev.get('received', {}))
+          for f in sorted(glob.glob('site/status-*.json')):
+              if f.endswith('status-previous.json'): continue
+              j = json.load(open(f)); src.update(j.get('sources', {})); rec.update(j.get('received', {}))
+          json.dump(dict(built=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), sources=src, received=rec), open('site/status.json', 'w'), indent=1)
+          for f in glob.glob('site/status-*.json'): os.remove(f)
+          PY
+      - name: A model whose newest run failed keeps its last good run, marked as older
+        run: python3 scripts/keep_old_layers.py prev site || echo "could not keep older runs"
+      - name: Publish the forecasts (data only) to the site branch
+        run: |
+          bash tools/data_only.sh site
+          cd site && rm -rf .git && git init -q -b site
+          git config user.name "FirstShift Race forecasts"
+          git config user.email "forecasts@users.noreply.github.com"
+          git add -A && git commit -q -m "Race forecasts $(date -u +%Y-%m-%dT%H:%MZ)"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then echo "dry run: not published"; exit 0; fi
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-data
+          path: |
+            site
+            !site/.git
+          retention-days: 1
+          compression-level: 0
+
+  preroute:
+    needs: publish
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { name: channel-area, args: channel-area, limit: 30 }
+          - { name: northsea-area, args: northsea-area, limit: 35 }
+          - { name: irishsea-area, args: irishsea-area, limit: 20 }
+          - { name: biscay-area, args: biscay-area, limit: 30 }
+          - { name: celtic-area, args: celtic-area, limit: 35 }
+          - { name: fastnet-1, args: 'fastnet@0-1', limit: 35 }
+          - { name: fastnet-2, args: 'fastnet@2-3', limit: 40 }
+          - { name: fastnet-3, args: 'fastnet@4-5', limit: 40 }
+          - { name: cervantes, args: cervantes, limit: 30 }
+          - { name: myth, args: 'channel-area:myth', limit: 30 }
+          - { name: morgan, args: 'channel-area:morgan', limit: 30 }
+          - { name: dinard, args: 'channel-area:dinard', limit: 30 }
+          - { name: cherbourg, args: 'channel-area:cherbourg', limit: 30 }
+          - { name: northsea, args: 'northsea-area:northsea', limit: 30 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The router page to pre-route with (Route's public one)
+        run: bash tools/route_app.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-data
+          path: site
+      - name: Install the browser
+        run: |
+          npm i --no-save playwright@1.47.2
+          npx playwright install chromium || true
+          npx playwright install-deps chromium || echo 'system packages not refreshed; using what the runner has'
+      - name: Pre-route ${{ matrix.args }}
+        continue-on-error: true
+        timeout-minutes: ${{ matrix.limit }}
+        run: PRE_HOURS=6 PRE_HOURS_RACE=3 node scripts/preroute.js site ${{ matrix.args }}
+      - name: Hand over the starts routed (also after the time limit)
+        if: always()
+        run: |
+          mkdir -p out; for d in site/*/pre; do [ -f "$d/routes.json" ] && { n=$(basename "$(dirname "$d")"); mkdir -p "out/$n"; cp -r "$d" "out/$n/"; echo "$n: $(ls "$d" | grep -c '^s.*\.json$') start files"; }; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pre-${{ matrix.name }}
+          path: out
+          retention-days: 1
+          if-no-files-found: ignore
+
+  collect:
+    needs: [area, publish, preroute]
+    if: always() && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-data
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pre-*
+          path: pre
+      - name: Lay every race's pre-routes over the forecasts, only those built on these forecasts
+        run: python3 scripts/premerge.py site pre | tee premerge.txt
+      - name: Publish again with the pre-routes
+        if: inputs.dry_run != true
+        run: |
+          bash tools/data_only.sh site
+          cd site && rm -rf .git && git init -q -b site
+          git config user.name "FirstShift Race forecasts"
+          git config user.email "forecasts@users.noreply.github.com"
+          git add -A && git commit -q -m "Race forecasts and pre-routes $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:site
