@@ -1,7 +1,7 @@
 """Race forecasts: decide whether this run collects (G1, Stuart 29 Nov 2026 13:37 "A Build it now", 13:45 "A New public forecast repo";
 13:33 "try to ensure they are as fresh as possible"). The same rules as Route's forecast clock and new-run watcher
 (firstshift-route cloudflare/forecast-clock/worker.js), run on GitHub's own clock every 15 minutes:
-  - a run started by hand always collects;
+  - a run started by hand always collects (a run started by the Cloudflare clock, input clock, follows the rules below);
   - nothing if this repository published in the last 20 minutes;
   - the planned collections, in the 30 minutes after 01:45, 04:45, 07:45, 13:45 and 19:45 UTC, unless already published since then;
   - otherwise, when GFS, ECMWF, AIFS, ICON-EU or AROME has a run newer than the one published whose late file is out (complete enough).
@@ -47,6 +47,8 @@ if __name__ == '__main__':
     try:
         with urllib.request.urlopen(f'https://raw.githubusercontent.com/{REPO}/site/status.json?t={int(time.time())}', timeout=20) as r: st = json.load(r)
     except Exception as e: st = None; print('no published status:', e)
-    run, why = decide(os.environ.get('GITHUB_EVENT_NAME', 'workflow_dispatch'), st)
+    ev = os.environ.get('GITHUB_EVENT_NAME', 'workflow_dispatch')
+    if os.environ.get('CLOCK'): ev = 'schedule'   # started by the Cloudflare clock (A plus, 30 Nov): the same rules as GitHub's own schedule
+    run, why = decide(ev, st)
     print(('COLLECT: ' if run else 'skip: ') + why)
     if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write(f'run={1 if run else 0}\n')

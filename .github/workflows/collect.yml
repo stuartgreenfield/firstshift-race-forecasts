@@ -15,6 +15,10 @@ on:
         description: 'Dry run: do everything but publish'
         type: boolean
         default: false
+      clock:
+        description: 'Started by the Cloudflare clock (collect only when due, as on the schedule)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: g
+        env:
+          CLOCK: ${{ inputs.clock && '1' || '' }}
         run: python3 tools/gate.py
 
   shared:
@@ -222,3 +228,29 @@ jobs:
           git config user.email "forecasts@users.noreply.github.com"
           git add -A && git commit -q -m "Race forecasts and pre-routes $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:site
+
+  # "A plus" (Stuart 30 Nov 2026 11:38): after publishing, Race's own test and live sites take the new forecasts straight away, with the
+  # same Race code kept (tools/race_refresh.sh in firstshift-race, the step the hourly Claude task did). Needs the secret RACE_PUSH_TOKEN
+  # (Stuart's fine-grained token: firstshift-race, Contents read and write); without it this job says so and does nothing.
+  race:
+    needs: [collect]
+    if: always() && needs.collect.result == 'success' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RACE_PUSH_TOKEN: ${{ secrets.RACE_PUSH_TOKEN }}
+      RACE_BRANCHES: ${{ vars.RACE_BRANCHES || 'test' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy the forecasts into Race's sites
+        run: |
+          if [ -z "$RACE_PUSH_TOKEN" ]; then echo "No RACE_PUSH_TOKEN yet: Race's sites are refreshed by the hourly task meanwhile."; exit 0; fi
+          git fetch -q origin +refs/heads/site:refs/remotes/origin/site
+          git clone -q "https://x-access-token:${RACE_PUSH_TOKEN}@github.com/stuartgreenfield/firstshift-race.git" race
+          git -C race config user.name "FirstShift Race forecasts"; git -C race config user.email "forecasts@users.noreply.github.com"
+          RACE_ONLY="$RACE_BRANCHES" bash race/tools/race_refresh.sh "$PWD"
