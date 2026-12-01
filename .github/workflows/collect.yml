@@ -239,7 +239,9 @@ jobs:
     timeout-minutes: 20
     env:
       RACE_PUSH_TOKEN: ${{ secrets.RACE_PUSH_TOKEN }}
-      RACE_BRANCHES: ${{ vars.RACE_BRANCHES || 'test' }}
+      # Stuart 1 Dec 2026 12:59 ("2. yes"): the job updates LIVE as well as the test copy, each with the code it already has (the copy step
+      # was proven on the test copy at 10:08 UTC that day). A refresh never changes a branch's code and never replaces a newer release (lease).
+      RACE_BRANCHES: ${{ vars.RACE_BRANCHES || 'live test' }}
     steps:
       - uses: actions/checkout@v4
         with:
