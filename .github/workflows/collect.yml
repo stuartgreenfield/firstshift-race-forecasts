@@ -126,7 +126,19 @@ jobs:
           for f in sorted(glob.glob('site/status-*.json')):
               if f.endswith('status-previous.json'): continue
               j = json.load(open(f)); src.update(j.get('sources', {})); rec.update(j.get('received', {}))
-          json.dump(dict(built=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), sources=src, received=rec), open('site/status.json', 'w'), indent=1)
+          # R29 (Stuart 2 Dec 2026 09:54 "R29 yes"): a short history of when each model's runs first reached this job, newest last, twelve kept,
+          # so Race can say when the next run is due from what has really happened. A fault here never stops the forecasts.
+          arr = {}
+          try:
+              pa = prev.get('arrivals'); arr = {k: [x for x in v if isinstance(x, list) and len(x) == 2] for k, v in pa.items() if isinstance(v, list)} if isinstance(pa, dict) else {}
+              for k, v in rec.items():
+                  if not isinstance(v, dict) or not v.get('run'): continue
+                  a = arr.get(k, []); run = str(v['run'])
+                  if not any(str(x[0]) == run for x in a): a.append([run, int(v.get('at') or time.time())])
+                  arr[k] = sorted(a, key=lambda x: str(x[0]))[-12:]
+          except Exception as e:
+              print('arrivals not updated:', e)
+          json.dump(dict(built=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), sources=src, received=rec, arrivals=arr), open('site/status.json', 'w'), indent=1)
           for f in glob.glob('site/status-*.json'): os.remove(f)
           PY
       - name: A model whose newest run failed keeps its last good run, marked as older
