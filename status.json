@@ -1,0 +1,979 @@
+{
+ "built": "2026-12-05T20:12Z",
+ "sources": {
+  "biscay-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "biscay-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 2s)",
+  "biscay-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "biscay-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 3s)",
+  "biscay-area:ens": "2026120512 shared (938s once for all areas, cut here in 6s)",
+  "biscay-area:arpege": "2026120512 in 37s",
+  "biscay-area:gfs": "2026120512 in 56s",
+  "biscay-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "biscay-area:arome": "2026120512 in 37s",
+  "biscay-area:mars": "2026120512 in 28s",
+  "biscay-area:ibicur": "2026120512 in 47s",
+  "biscay-area:nwscur": "2026120512 in 48s",
+  "biscay-area:mog": "2026120512 in 114s",
+  "biscay-area:nwswav": "2026120512 in 65s",
+  "biscay-area:ukv": "2026120512 in 96s",
+  "biscay-area:overview": "2026120512 ok",
+  "celtic-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "celtic-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 2s)",
+  "celtic-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "celtic-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "celtic-area:ens": "2026120512 shared (938s once for all areas, cut here in 5s)",
+  "celtic-area:arpege": "2026120512 in 36s",
+  "celtic-area:arome": "2026120512 in 32s",
+  "celtic-area:mars": "2026120512 in 32s",
+  "celtic-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "celtic-area:ibicur": "2026120512 in 61s",
+  "celtic-area:nwscur": "2026120512 in 67s",
+  "celtic-area:mog": "2026120512 in 156s",
+  "celtic-area:nwswav": "2026120512 in 90s",
+  "celtic-area:ukv": "2026120512 in 135s",
+  "celtic-area:gfs": "2026120512 in 141s",
+  "celtic-area:overview": "2026120512 ok",
+  "cervantes:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "cervantes:ecwav": "2026120512 shared (262s once for all areas, cut here in 1s)",
+  "cervantes:ecmwf": "2026120512 shared (204s once for all areas, cut here in 1s)",
+  "cervantes:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "cervantes:gfs": "2026120512 in 62s",
+  "cervantes:arpege": "2026120512 in 21s",
+  "cervantes:arome": "2026120512 in 14s",
+  "cervantes:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "cervantes:ibicur": "2026120512 in 23s",
+  "cervantes:nwscur": "2026120512 in 24s",
+  "cervantes:mars": "2026120512 in 27s",
+  "cervantes:nwswav": "2026120512 in 32s",
+  "cervantes:ens": "2026120512 shared (938s once for all areas, cut here in 4s)",
+  "cervantes:mog": "2026120512 in 55s",
+  "cervantes:ukv": "2026120512 in 118s",
+  "cervantes:overview": "2026120512 ok",
+  "channel-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "channel-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "channel-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 2s)",
+  "channel-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "channel-area:ens": "2026120512 shared (938s once for all areas, cut here in 5s)",
+  "channel-area:arpege": "2026120512 in 35s",
+  "channel-area:arome": "2026120512 in 27s",
+  "channel-area:gfs": "2026120512 in 141s",
+  "channel-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "channel-area:mars": "2026120512 in 33s",
+  "channel-area:ibicur": "2026120512 in 61s",
+  "channel-area:nwscur": "2026120512 in 65s",
+  "channel-area:mog": "2026120512 in 155s",
+  "channel-area:nwswav": "2026120512 in 89s",
+  "channel-area:ukv": "2026120512 in 134s",
+  "channel-area:overview": "2026120512 ok",
+  "fastnet:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "fastnet:ecmwf": "2026120512 shared (204s once for all areas, cut here in 2s)",
+  "fastnet:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "fastnet:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "fastnet:ens": "2026120512 shared (938s once for all areas, cut here in 5s)",
+  "fastnet:arpege": "2026120512 in 29s",
+  "fastnet:arome": "2026120512 in 29s",
+  "fastnet:mars": "2026120512 in 37s",
+  "fastnet:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "fastnet:ibicur": "2026120512 in 49s",
+  "fastnet:nwscur": "2026120512 in 54s",
+  "fastnet:mog": "2026120512 in 123s",
+  "fastnet:nwswav": "2026120512 in 74s",
+  "fastnet:ukv": "2026120512 in 106s",
+  "fastnet:gfs": "2026120512 in 76s",
+  "fastnet:overview": "2026120512 ok",
+  "irishsea-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "irishsea-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 2s)",
+  "irishsea-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "irishsea-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "irishsea-area:ens": "2026120512 shared (938s once for all areas, cut here in 5s)",
+  "irishsea-area:arome": "2026120512 in 27s",
+  "irishsea-area:arpege": "2026120512 in 42s",
+  "irishsea-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "irishsea-area:ibicur": "2026120512 in 40s",
+  "irishsea-area:nwscur": "2026120512 in 43s",
+  "irishsea-area:mog": "2026120512 in 96s",
+  "irishsea-area:nwswav": "2026120512 in 60s",
+  "irishsea-area:gfs": "2026120512 in 22s",
+  "irishsea-area:ukv": "2026120512 in 81s",
+  "irishsea-area:overview": "2026120512 ok",
+  "northsea-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "northsea-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 1s)",
+  "northsea-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 1s)",
+  "northsea-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "northsea-area:ens": "2026120512 shared (938s once for all areas, cut here in 3s)",
+  "northsea-area:arome": "2026120512 in 17s",
+  "northsea-area:arpege": "2026120512 in 28s",
+  "northsea-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "northsea-area:ibicur": "2026120512 in 47s",
+  "northsea-area:nwscur": "2026120512 in 49s",
+  "northsea-area:mog": "2026120512 in 118s",
+  "northsea-area:nwswav": "2026120512 in 68s",
+  "northsea-area:gfs": "2026120512 in 75s",
+  "northsea-area:ukv": "2026120512 in 104s",
+  "northsea-area:overview": "2026120512 ok",
+  "solent-area:aifs": "2026120512 shared (140s once for all areas, cut here in 1s)",
+  "solent-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 2s)",
+  "solent-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 1s)",
+  "solent-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 2s)",
+  "solent-area:arome": "2026120512 in 13s",
+  "solent-area:arpege": "2026120512 in 23s",
+  "solent-area:ibicur": "2026120512 in 28s",
+  "solent-area:icon": "2026120418 failed (exit 1): oolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+  "solent-area:nwscur": "2026120512 in 29s",
+  "solent-area:nwswav": "2026120512 in 40s",
+  "solent-area:ens": "2026120512 shared (938s once for all areas, cut here in 4s)",
+  "solent-area:mog": "2026120512 in 68s",
+  "solent-area:gfs": "2026120512 in 49s",
+  "solent-area:ukv": "2026120512 in 104s",
+  "solent-area:overview": "2026120512 ok",
+  "tasman-area:aifs": "2026120512 shared (140s once for all areas, cut here in 0s)",
+  "tasman-area:ecmwf": "2026120512 shared (204s once for all areas, cut here in 1s)",
+  "tasman-area:ecwav": "2026120512 shared (262s once for all areas, cut here in 1s)",
+  "tasman-area:ecmet": "2026120512 shared (408s once for all areas, cut here in 1s)",
+  "tasman-area:ens": "2026120512 shared (938s once for all areas, cut here in 3s)",
+  "tasman-area:glocur": "2026120512 in 51s",
+  "tasman-area:mog": "2026120512 in 141s",
+  "tasman-area:gfs": "2026120512 in 111s",
+  "tasman-area:overview": "2026120512 ok"
+ },
+ "received": {
+  "aifs": {
+   "run": "2026120512",
+   "at": 1796500087,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ecmwf": {
+   "run": "2026120512",
+   "at": 1796500152,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ecwav": {
+   "run": "2026120512",
+   "at": 1796500209,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ecmet": {
+   "run": "2026120512",
+   "at": 1796500355,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ens": {
+   "run": "2026120512",
+   "at": 1796500885,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "arpege": {
+   "run": "2026120512",
+   "at": 1796500990,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "gfs": {
+   "run": "2026120512",
+   "at": 1796501079,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "icon": {
+   "run": "2026120300",
+   "at": 1796349431,
+   "latest": true,
+   "newest": "2026120300"
+  },
+  "arome": {
+   "run": "2026120512",
+   "at": 1796500981,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "mars": {
+   "run": "2026120512",
+   "at": 1796500986,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ibicur": {
+   "run": "2026120512",
+   "at": 1796500995,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "nwscur": {
+   "run": "2026120512",
+   "at": 1796500996,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "mog": {
+   "run": "2026120512",
+   "at": 1796501109,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "nwswav": {
+   "run": "2026120512",
+   "at": 1796501007,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "ukv": {
+   "run": "2026120512",
+   "at": 1796501072,
+   "latest": true,
+   "newest": "2026120512"
+  },
+  "glocur": {
+   "run": "2026120512",
+   "at": 1796501019,
+   "latest": true,
+   "newest": "2026120512"
+  }
+ },
+ "arrivals": {
+  "aifs": [
+   [
+    "2026120218",
+    1796254329
+   ],
+   [
+    "2026120300",
+    1796276817
+   ],
+   [
+    "2026120306",
+    1796297366
+   ],
+   [
+    "2026120312",
+    1796321810
+   ],
+   [
+    "2026120318",
+    1796342514
+   ],
+   [
+    "2026120400",
+    1796362311
+   ],
+   [
+    "2026120406",
+    1796384126
+   ],
+   [
+    "2026120412",
+    1796406409
+   ],
+   [
+    "2026120418",
+    1796426755
+   ],
+   [
+    "2026120500",
+    1796450533
+   ],
+   [
+    "2026120506",
+    1796471174
+   ],
+   [
+    "2026120512",
+    1796491880
+   ]
+  ],
+  "ecmwf": [
+   [
+    "2026120218",
+    1796261572
+   ],
+   [
+    "2026120300",
+    1796284208
+   ],
+   [
+    "2026120306",
+    1796305640
+   ],
+   [
+    "2026120312",
+    1796327338
+   ],
+   [
+    "2026120318",
+    1796348860
+   ],
+   [
+    "2026120400",
+    1796370596
+   ],
+   [
+    "2026120406",
+    1796392054
+   ],
+   [
+    "2026120412",
+    1796413804
+   ],
+   [
+    "2026120418",
+    1796435252
+   ],
+   [
+    "2026120500",
+    1796457185
+   ],
+   [
+    "2026120506",
+    1796478429
+   ],
+   [
+    "2026120512",
+    1796500152
+   ]
+  ],
+  "ecwav": [
+   [
+    "2026120218",
+    1796261593
+   ],
+   [
+    "2026120300",
+    1796284261
+   ],
+   [
+    "2026120306",
+    1796305646
+   ],
+   [
+    "2026120312",
+    1796327379
+   ],
+   [
+    "2026120318",
+    1796348879
+   ],
+   [
+    "2026120400",
+    1796370665
+   ],
+   [
+    "2026120406",
+    1796392077
+   ],
+   [
+    "2026120412",
+    1796413846
+   ],
+   [
+    "2026120418",
+    1796435273
+   ],
+   [
+    "2026120500",
+    1796457309
+   ],
+   [
+    "2026120506",
+    1796478438
+   ],
+   [
+    "2026120512",
+    1796500209
+   ]
+  ],
+  "ecmet": [
+   [
+    "2026120218",
+    1796261696
+   ],
+   [
+    "2026120300",
+    1796284408
+   ],
+   [
+    "2026120306",
+    1796305718
+   ],
+   [
+    "2026120312",
+    1796327546
+   ],
+   [
+    "2026120318",
+    1796348981
+   ],
+   [
+    "2026120400",
+    1796370968
+   ],
+   [
+    "2026120406",
+    1796392156
+   ],
+   [
+    "2026120412",
+    1796414027
+   ],
+   [
+    "2026120418",
+    1796435365
+   ],
+   [
+    "2026120500",
+    1796457549
+   ],
+   [
+    "2026120506",
+    1796478499
+   ],
+   [
+    "2026120512",
+    1796500355
+   ]
+  ],
+  "ens": [
+   [
+    "2026120200",
+    1796207723
+   ],
+   [
+    "2026120212",
+    1796241677
+   ],
+   [
+    "2026120300",
+    1796284854
+   ],
+   [
+    "2026120312",
+    1796328058
+   ],
+   [
+    "2026120400",
+    1796372474
+   ],
+   [
+    "2026120412",
+    1796414622
+   ],
+   [
+    "2026120500",
+    1796459197
+   ],
+   [
+    "2026120512",
+    1796500885
+   ]
+  ],
+  "arpege": [
+   [
+    "2026120218",
+    1796262128
+   ],
+   [
+    "2026120300",
+    1796284958
+   ],
+   [
+    "2026120306",
+    1796306030
+   ],
+   [
+    "2026120312",
+    1796328196
+   ],
+   [
+    "2026120318",
+    1796349428
+   ],
+   [
+    "2026120400",
+    1796371740
+   ],
+   [
+    "2026120406",
+    1796392598
+   ],
+   [
+    "2026120412",
+    1796414737
+   ],
+   [
+    "2026120418",
+    1796435724
+   ],
+   [
+    "2026120500",
+    1796458018
+   ],
+   [
+    "2026120506",
+    1796478831
+   ],
+   [
+    "2026120512",
+    1796500990
+   ]
+  ],
+  "gfs": [
+   [
+    "2026120218",
+    1796251750
+   ],
+   [
+    "2026120300",
+    1796274330
+   ],
+   [
+    "2026120306",
+    1796297431
+   ],
+   [
+    "2026120312",
+    1796317706
+   ],
+   [
+    "2026120318",
+    1796339367
+   ],
+   [
+    "2026120400",
+    1796362744
+   ],
+   [
+    "2026120406",
+    1796384185
+   ],
+   [
+    "2026120412",
+    1796407121
+   ],
+   [
+    "2026120418",
+    1796426722
+   ],
+   [
+    "2026120500",
+    1796448467
+   ],
+   [
+    "2026120506",
+    1796468747
+   ],
+   [
+    "2026120512",
+    1796489438
+   ]
+  ],
+  "icon": [
+   [
+    "2026120206",
+    1796207876
+   ],
+   [
+    "2026120212",
+    1796226582
+   ],
+   [
+    "2026120218",
+    1796247934
+   ],
+   [
+    "2026120300",
+    1796269180
+   ]
+  ],
+  "arome": [
+   [
+    "2026120218",
+    1796262113
+   ],
+   [
+    "2026120300",
+    1796266284
+   ],
+   [
+    "2026120306",
+    1796296945
+   ],
+   [
+    "2026120312",
+    1796314294
+   ],
+   [
+    "2026120318",
+    1796339446
+   ],
+   [
+    "2026120400",
+    1796352876
+   ],
+   [
+    "2026120406",
+    1796392589
+   ],
+   [
+    "2026120412",
+    1796400587
+   ],
+   [
+    "2026120418",
+    1796426789
+   ],
+   [
+    "2026120500",
+    1796439334
+   ],
+   [
+    "2026120506",
+    1796468808
+   ],
+   [
+    "2026120512",
+    1796486764
+   ]
+  ],
+  "mars": [
+   [
+    "2026120118",
+    1796190694
+   ],
+   [
+    "2026120318",
+    1796358387
+   ],
+   [
+    "2026120400",
+    1796371772
+   ],
+   [
+    "2026120406",
+    1796392678
+   ],
+   [
+    "2026120412",
+    1796414752
+   ],
+   [
+    "2026120418",
+    1796435855
+   ],
+   [
+    "2026120500",
+    1796458126
+   ],
+   [
+    "2026120506",
+    1796478886
+   ],
+   [
+    "2026120512",
+    1796500986
+   ]
+  ],
+  "ibicur": [
+   [
+    "2026120218",
+    1796262133
+   ],
+   [
+    "2026120300",
+    1796284962
+   ],
+   [
+    "2026120306",
+    1796306040
+   ],
+   [
+    "2026120312",
+    1796328204
+   ],
+   [
+    "2026120318",
+    1796349426
+   ],
+   [
+    "2026120400",
+    1796371732
+   ],
+   [
+    "2026120406",
+    1796392606
+   ],
+   [
+    "2026120412",
+    1796414746
+   ],
+   [
+    "2026120418",
+    1796435724
+   ],
+   [
+    "2026120500",
+    1796458021
+   ],
+   [
+    "2026120506",
+    1796478837
+   ],
+   [
+    "2026120512",
+    1796500995
+   ]
+  ],
+  "nwscur": [
+   [
+    "2026120218",
+    1796262133
+   ],
+   [
+    "2026120300",
+    1796284961
+   ],
+   [
+    "2026120306",
+    1796306041
+   ],
+   [
+    "2026120312",
+    1796328205
+   ],
+   [
+    "2026120318",
+    1796349427
+   ],
+   [
+    "2026120400",
+    1796371732
+   ],
+   [
+    "2026120406",
+    1796392606
+   ],
+   [
+    "2026120412",
+    1796414747
+   ],
+   [
+    "2026120418",
+    1796435725
+   ],
+   [
+    "2026120500",
+    1796458022
+   ],
+   [
+    "2026120506",
+    1796478838
+   ],
+   [
+    "2026120512",
+    1796500996
+   ]
+  ],
+  "mog": [
+   [
+    "2026120218",
+    1796262139
+   ],
+   [
+    "2026120300",
+    1796285098
+   ],
+   [
+    "2026120306",
+    1796306268
+   ],
+   [
+    "2026120312",
+    1796328214
+   ],
+   [
+    "2026120318",
+    1796349413
+   ],
+   [
+    "2026120400",
+    1796371787
+   ],
+   [
+    "2026120406",
+    1796392602
+   ],
+   [
+    "2026120412",
+    1796414870
+   ],
+   [
+    "2026120418",
+    1796435781
+   ],
+   [
+    "2026120500",
+    1796458157
+   ],
+   [
+    "2026120506",
+    1796478826
+   ],
+   [
+    "2026120512",
+    1796501109
+   ]
+  ],
+  "nwswav": [
+   [
+    "2026120218",
+    1796262145
+   ],
+   [
+    "2026120300",
+    1796284971
+   ],
+   [
+    "2026120306",
+    1796306051
+   ],
+   [
+    "2026120312",
+    1796328218
+   ],
+   [
+    "2026120318",
+    1796349438
+   ],
+   [
+    "2026120400",
+    1796371742
+   ],
+   [
+    "2026120406",
+    1796392617
+   ],
+   [
+    "2026120412",
+    1796414760
+   ],
+   [
+    "2026120418",
+    1796435735
+   ],
+   [
+    "2026120500",
+    1796458031
+   ],
+   [
+    "2026120506",
+    1796478848
+   ],
+   [
+    "2026120512",
+    1796501007
+   ]
+  ],
+  "ukv": [
+   [
+    "2026120218",
+    1796251711
+   ],
+   [
+    "2026120300",
+    1796271709
+   ],
+   [
+    "2026120306",
+    1796293422
+   ],
+   [
+    "2026120312",
+    1796314419
+   ],
+   [
+    "2026120318",
+    1796336701
+   ],
+   [
+    "2026120400",
+    1796358366
+   ],
+   [
+    "2026120406",
+    1796380025
+   ],
+   [
+    "2026120412",
+    1796400663
+   ],
+   [
+    "2026120418",
+    1796423262
+   ],
+   [
+    "2026120500",
+    1796445036
+   ],
+   [
+    "2026120506",
+    1796466286
+   ],
+   [
+    "2026120512",
+    1796486885
+   ]
+  ],
+  "glocur": [
+   [
+    "2026120218",
+    1796262126
+   ],
+   [
+    "2026120300",
+    1796285000
+   ],
+   [
+    "2026120306",
+    1796306250
+   ],
+   [
+    "2026120312",
+    1796328156
+   ],
+   [
+    "2026120318",
+    1796349395
+   ],
+   [
+    "2026120400",
+    1796371720
+   ],
+   [
+    "2026120406",
+    1796392585
+   ],
+   [
+    "2026120412",
+    1796414781
+   ],
+   [
+    "2026120418",
+    1796435768
+   ],
+   [
+    "2026120500",
+    1796458076
+   ],
+   [
+    "2026120506",
+    1796478815
+   ],
+   [
+    "2026120512",
+    1796501019
+   ]
+  ]
+ }
+}

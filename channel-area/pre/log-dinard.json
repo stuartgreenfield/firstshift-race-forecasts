@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-05T20:18:23.870Z",
+ "log": [
+  {
+   "race": "dinard",
+   "h": 0,
+   "s": 89,
+   "note": "Finer routes in 64.2 s. Times: first routes 4.0 s, standard 22.1 s, finer 86.3 s. The faint line is the standard route. "
+  },
+  {
+   "race": "dinard",
+   "h": 1,
+   "s": 175,
+   "note": "Finer routes in 67.0 s. Also worth knowing: in UKV wind, the GFS route is 13 min faster than UKV’s own route; in ICON-EU"
+  },
+  {
+   "race": "dinard",
+   "h": 2,
+   "s": 270,
+   "note": "Finer routes in 75.2 s. Times: first routes 4.4 s, standard 19.9 s, finer 95.1 s. The faint line is the standard route. "
+  }
+ ]
+}

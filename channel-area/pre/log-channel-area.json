@@ -1,0 +1,41 @@
+{
+ "at": "2026-12-05T20:17:39.264Z",
+ "log": [
+  {
+   "race": "channel-area",
+   "h": 0,
+   "s": 37,
+   "note": "Finer routes in 27.1 s. Times: first routes 1.6 s, standard 7.6 s, finer 34.7 s. The faint line is the standard route. F"
+  },
+  {
+   "race": "channel-area",
+   "h": 1,
+   "s": 71,
+   "note": "Finer routes in 26.2 s. Also worth knowing: in ICON-EU wind, the AROME HD route is 78 min faster than ICON-EU’s own rout"
+  },
+  {
+   "race": "channel-area",
+   "h": 2,
+   "s": 111,
+   "note": "Finer routes in 30.9 s. Times: first routes 2.2 s, standard 9.0 s, finer 39.9 s. The faint line is the standard route. F"
+  },
+  {
+   "race": "channel-area",
+   "h": 3,
+   "s": 151,
+   "note": "Finer routes in 31.4 s. Times: first routes 1.1 s, standard 8.6 s, finer 40.0 s. The faint line is the standard route. F"
+  },
+  {
+   "race": "channel-area",
+   "h": 4,
+   "s": 191,
+   "note": "Finer routes in 30.3 s. Times: first routes 2.1 s, standard 9.3 s, finer 39.7 s. The faint line is the standard route. F"
+  },
+  {
+   "race": "channel-area",
+   "h": 5,
+   "s": 231,
+   "note": "Finer routes in 31.8 s. Times: first routes 1.1 s, standard 8.3 s, finer 40.1 s. The faint line is the standard route. F"
+  }
+ ]
+}

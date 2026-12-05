@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-05T20:18:16.774Z",
+ "log": [
+  {
+   "race": "myth",
+   "h": 0,
+   "s": 92,
+   "note": "Finer routes in 68.9 s. Times: first routes 3.3 s, standard 20.7 s, finer 89.7 s. The faint line is the standard route. "
+  },
+  {
+   "race": "myth",
+   "h": 1,
+   "s": 182,
+   "note": "Finer routes in 71.5 s. Times: first routes 2.7 s, standard 18.1 s, finer 89.6 s. The faint line is the standard route. "
+  },
+  {
+   "race": "myth",
+   "h": 2,
+   "s": 277,
+   "note": "Finer routes in 74.6 s. Times: first routes 3.6 s, standard 19.3 s, finer 93.9 s. The faint line is the standard route. "
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-05T20:17:24.299Z",
+ "log": [
+  {
+   "race": "morgan",
+   "h": 0,
+   "s": 48,
+   "note": "Finer routes in 34.7 s. Times: first routes 1.9 s, standard 10.8 s, finer 45.5 s. The faint line is the standard route. "
+  },
+  {
+   "race": "morgan",
+   "h": 1,
+   "s": 92,
+   "note": "Finer routes in 34.7 s. Also worth knowing: in ICON-EU wind, the AROME HD route is 67 min faster than ICON-EU’s own rout"
+  },
+  {
+   "race": "morgan",
+   "h": 2,
+   "s": 141,
+   "note": "Finer routes in 38.4 s. Times: first routes 2.3 s, standard 10.6 s, finer 49.0 s. The faint line is the standard route. "
+  }
+ ]
+}

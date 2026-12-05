@@ -1,0 +1,41 @@
+{
+ "at": "2026-12-05T20:20:44.954Z",
+ "log": [
+  {
+   "race": "northsea-area",
+   "h": 0,
+   "s": 77,
+   "note": "Finer routes in 53.6 s. Times: first routes 7.4 s, standard 20.8 s, finer 74.5 s. The faint line is the standard route. "
+  },
+  {
+   "race": "northsea-area",
+   "h": 1,
+   "s": 143,
+   "note": "Finer routes in 51.7 s. Also worth knowing: in GFS wind, the ECMWF route is 68 min faster than GFS’s own route. Compare "
+  },
+  {
+   "race": "northsea-area",
+   "h": 2,
+   "s": 211,
+   "note": "Finer routes in 54.9 s. Times: first routes 2.4 s, standard 12.8 s, finer 67.8 s. The faint line is the standard route. "
+  },
+  {
+   "race": "northsea-area",
+   "h": 3,
+   "s": 279,
+   "note": "Finer routes in 54.7 s. Times: first routes 2.3 s, standard 12.5 s, finer 67.2 s. The faint line is the standard route. "
+  },
+  {
+   "race": "northsea-area",
+   "h": 4,
+   "s": 347,
+   "note": "Finer routes in 55.1 s. Also worth knowing: in AROME HD wind, the Combined (6 models) route is 658 min faster than AROME"
+  },
+  {
+   "race": "northsea-area",
+   "h": 5,
+   "s": 409,
+   "note": "Finer routes in 49.8 s. Also worth knowing: in GFS wind, the Combined (6 models) route is 283 min faster than GFS’s own "
+  }
+ ]
+}

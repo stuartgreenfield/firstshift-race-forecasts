@@ -1,0 +1,41 @@
+{
+ "at": "2026-12-05T20:24:35.054Z",
+ "log": [
+  {
+   "race": "celtic-area",
+   "h": 0,
+   "s": 102,
+   "note": "Finer routes in 55.2 s. Also worth knowing: in GFS wind, the ECMWF route is 20 min faster than GFS’s own route; in ICON-"
+  },
+  {
+   "race": "celtic-area",
+   "h": 1,
+   "s": 203,
+   "note": "Finer routes in 56.2 s. Also worth knowing: in GFS wind, the ECMWF route is 33 min faster than GFS’s own route; in ICON-"
+  },
+  {
+   "race": "celtic-area",
+   "h": 2,
+   "s": 302,
+   "note": "Finer routes in 55.4 s. Also worth knowing: in GFS wind, the Combined (6 models) route is 16 min faster than GFS’s own r"
+  },
+  {
+   "race": "celtic-area",
+   "h": 3,
+   "s": 398,
+   "note": "Finer routes in 56.1 s. Also worth knowing: in GFS wind, the Combined (6 models) route is 1.9 min faster than GFS’s own "
+  },
+  {
+   "race": "celtic-area",
+   "h": 4,
+   "s": 494,
+   "note": "Finer routes in 55.7 s. Times: first routes 6.2 s, standard 39.6 s, finer 95.3 s. The faint line is the standard route. "
+  },
+  {
+   "race": "celtic-area",
+   "h": 5,
+   "s": 595,
+   "note": "Finer routes in 57.9 s. Also worth knowing: in UKV wind, the ICON-EU route is 2.0 min faster than UKV’s own route; in EC"
+  }
+ ]
+}

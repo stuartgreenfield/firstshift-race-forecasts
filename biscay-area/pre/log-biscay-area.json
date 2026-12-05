@@ -1,0 +1,41 @@
+{
+ "at": "2026-12-05T20:21:12.492Z",
+ "log": [
+  {
+   "race": "biscay-area",
+   "h": 0,
+   "s": 80,
+   "note": "Finer routes in 59.8 s. Also worth knowing: in ECMWF wind, the AIFS route is 32 min faster than ECMWF’s own route; in GF"
+  },
+  {
+   "race": "biscay-area",
+   "h": 1,
+   "s": 153,
+   "note": "Finer routes in 58.5 s. Also worth knowing: in ECMWF wind, the AIFS route is 20 min faster than ECMWF’s own route; in GF"
+  },
+  {
+   "race": "biscay-area",
+   "h": 2,
+   "s": 227,
+   "note": "Finer routes in 60.7 s. Also worth knowing: in ECMWF wind, the ICON-EU route is 13 min faster than ECMWF’s own route; in"
+  },
+  {
+   "race": "biscay-area",
+   "h": 3,
+   "s": 301,
+   "note": "Finer routes in 59.2 s. Also worth knowing: in UKV wind, the Combined (6 models) route is 8.3 min faster than UKV’s own "
+  },
+  {
+   "race": "biscay-area",
+   "h": 4,
+   "s": 372,
+   "note": "Finer routes in 58.0 s. Also worth knowing: in UKV wind, the Combined (6 models) route is 29 min faster than UKV’s own r"
+  },
+  {
+   "race": "biscay-area",
+   "h": 5,
+   "s": 444,
+   "note": "Finer routes in 56.9 s. Also worth knowing: in UKV wind, the Combined (6 models) route is 27 min faster than UKV’s own r"
+  }
+ ]
+}

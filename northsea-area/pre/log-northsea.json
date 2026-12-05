@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-05T20:17:29.831Z",
+ "log": [
+  {
+   "race": "northsea",
+   "h": 0,
+   "s": 80,
+   "note": "Finer routes in 56.7 s. Times: first routes 6.9 s, standard 20.1 s, finer 76.9 s. The faint line is the standard route. "
+  },
+  {
+   "race": "northsea",
+   "h": 1,
+   "s": 150,
+   "note": "Finer routes in 56.3 s. Also worth knowing: in GFS wind, the ECMWF route is 68 min faster than GFS’s own route. Compare "
+  },
+  {
+   "race": "northsea",
+   "h": 2,
+   "s": 218,
+   "note": "Finer routes in 53.9 s. Times: first routes 2.3 s, standard 13.9 s, finer 67.8 s. The faint line is the standard route. "
+  }
+ ]
+}

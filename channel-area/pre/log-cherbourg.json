@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-05T20:15:39.740Z",
+ "log": [
+  {
+   "race": "cherbourg",
+   "h": 0,
+   "s": 35,
+   "note": "Finer routes in 23.6 s. Times: first routes 1.8 s, standard 8.9 s, finer 32.5 s. The faint line is the standard route. F"
+  },
+  {
+   "race": "cherbourg",
+   "h": 1,
+   "s": 68,
+   "note": "Finer routes in 26.1 s. Also worth knowing: in ICON-EU wind, the AROME HD route is 78 min faster than ICON-EU’s own rout"
+  },
+  {
+   "race": "cherbourg",
+   "h": 2,
+   "s": 106,
+   "note": "Finer routes in 29.3 s. Times: first routes 2.0 s, standard 8.5 s, finer 37.8 s. The faint line is the standard route. F"
+  }
+ ]
+}
