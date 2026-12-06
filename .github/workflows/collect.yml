@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy
       - name: Fetch ECMWF IFS, AIFS, weather, waves and the ensemble once for every area
         run: python3 scripts/fetch_shared.py
       - uses: actions/upload-artifact@v4
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -280,3 +280,18 @@ jobs:
           set -e
           echo "$OUT"
           if [ $RC -ne 0 ] || echo "$OUT" | grep -q "not refreshed"; then echo "::error::Race's forecasts were NOT copied ($RACE_BRANCHES)"; exit 1; fi
+
+  # F4 (Stuart 6 Dec 2026 08:06, FORECAST-HEALTH-CHECK-2026-12-06.md in his Records): the forecasts are already published and copied into
+  # Race by now; this only turns the run RED when a model has fallen two runs behind (ICON-EU 3 to 6 Dec went unnoticed), so GitHub says so.
+  fresh:
+    needs: [publish, race]
+    if: always() && needs.publish.result == 'success' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every model within two runs of its usual arrival
+        run: |
+          git fetch -q --depth=1 origin +refs/heads/site:refs/remotes/origin/site
+          git show origin/site:status.json > status.json
+          python3 tools/stale_check.py status.json

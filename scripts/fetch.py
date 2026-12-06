@@ -146,23 +146,55 @@ SHARED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 AREA = dict(s=35.0, n=62.0, w=-15.5, e=12.5)   # the whole FirstShift area: one download serves every race
 if not (BOX['s'] > 30 and BOX['w'] > -40 and BOX['e'] < 45): AREA = dict(BOX)   # outside Europe (21 Nov 2026, Sydney Hobart): the area's own box
 
+ICON_V1 = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p'
+def icon_url(var, d, r, hh):
+    """6 Dec 2026 (Stuart 08:06, F1 A): DWD moved ICON-EU (the old .../icon-eu/grib/<r>/<var>/...regular-lat-lon...grib2.bz2 answers 404 since
+    3 Dec 06Z). New address: .../v1/m/icon-eu/p/<VARIABLE>/r/<YYYY-MM-DD>T<HH>:00/s/PT<hhh>H00M.grib2, plain GRIB2 on ICON's own grid."""
+    return f'{ICON_V1}/{var}/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT{hh:03d}H00M.grib2'
+
+def icon_index(d, r, box, step=0.0625):
+    """ICON's own grid is triangles, not rows and columns. DWD publishes each cell's centre (CLAT, CLON). Each point of a regular grid of
+    0.0625 deg (the size of the old ICON-EU files) over the box takes the nearest cell (cells are about 7 km apart, so the nearest is within
+    about 4 km). Worked out once per run and kept in the shared folder."""
+    p = os.path.join(SHARED, f'icon_index_{d}{r}_{box["s"]}_{box["n"]}_{box["w"]}_{box["e"]}.npz')
+    if os.path.exists(p):
+        z = np.load(p); return z['idx'], z['la'], z['lo']
+    import eccodes
+    from scipy.spatial import cKDTree
+    def field(var):
+        for dd, rr in ((d, r), (d, '00')):   # the grid files sit with the run; 00Z always has them
+            try:
+                h = eccodes.codes_new_from_message(get(icon_url(var, dd, rr, 0), tries=3)); v = eccodes.codes_get_values(h); eccodes.codes_release(h); return v
+            except Exception as e:
+                last = e
+        raise last
+    clat, clon = field('CLAT'), field('CLON')
+    la = np.arange(box['s'] - .3, box['n'] + .3 + 1e-9, step); lo = np.arange(box['w'] - .3, box['e'] + .3 + 1e-9, step)
+    keep = np.where((clat >= box['s'] - 1.5) & (clat <= box['n'] + 1.5) & (clon >= box['w'] - 2.5) & (clon <= box['e'] + 2.5))[0]
+    def xyz(a, b):
+        a, b = np.radians(a), np.radians(b); return np.stack([np.cos(a) * np.cos(b), np.cos(a) * np.sin(b), np.sin(a)], -1)
+    G = np.meshgrid(la, lo, indexing='ij'); dist, k = cKDTree(xyz(clat[keep], clon[keep])).query(xyz(G[0].ravel(), G[1].ravel()))
+    idx = keep[k].reshape(len(la), len(lo)).astype('i4')
+    km = float(np.max(dist)) * 6371.0
+    print(f'icon grid: {len(la)} x {len(lo)} points, nearest cell at most {km:.1f} km away', flush=True)
+    np.savez(p, idx=idx, la=la.astype('f4'), lo=lo.astype('f4')); return idx, la.astype('f4'), lo.astype('f4')
+
 def icon_eu():
-    import bz2
-    d, r = RUN; run = d + r; base = 'https://opendata.dwd.de/weather/nwp/icon-eu/grib'
+    import eccodes
+    d, r = RUN; run = d + r
     U = []; V = []; hrs = []; lat = lon = None
     # F5 (Stuart 25 Nov 2026): ICON-EU took 13 minutes, one file after another (two per hour, about 90 hours). The files are fetched
     # eight at a time now; DWD's open data server serves them in parallel. Same files, same cut, same order.
     hh_all = [h for h in HOURS if (h <= 78 or h % 3 == 0) and h <= 120]
+    idx, la0, lo0 = icon_index(d, r, AREA)
     def one_file(job):
         hh, var = job; p = os.path.join(SHARED, f'icon_{run}_{hh:03d}_{var}.npz')
         if not os.path.exists(p):
-            f = f'{base}/{r}/{var}/icon-eu_europe_regular-lat-lon_single-level_{run}_{hh:03d}_{var.upper()}.grib2.bz2'
-            buf = bz2.decompress(get(f, tries=3))
-            a, la, lo = grib_crop(buf, AREA)
-            np.savez(p, a=a, la=la, lo=lo)
+            h = eccodes.codes_new_from_message(get(icon_url(var, d, r, hh), tries=3)); v = eccodes.codes_get_values(h); eccodes.codes_release(h)
+            np.savez(p, a=v[idx].astype('f4'), la=la0, lo=lo0)
         return p
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(8) as ex: paths = list(ex.map(one_file, [(hh, var) for hh in hh_all for var in ('u_10m', 'v_10m')]))
+    with ThreadPoolExecutor(8) as ex: paths = list(ex.map(one_file, [(hh, var) for hh in hh_all for var in ('U_10M', 'V_10M')]))
     for k, hh in enumerate(hh_all):
         got = {}
         for j, var in enumerate(('u_10m', 'v_10m')):

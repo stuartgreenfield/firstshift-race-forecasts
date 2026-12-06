@@ -20,7 +20,7 @@ LAST = {
   'gfs': lambda d, r: f'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{r}/atmos/gfs.t{r}z.pgrb2.0p25.f120.idx',
   'ecmwf': lambda d, r: f'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{d}/{r}z/ifs/0p25/{ecs(r)}/{d}{r}0000-90h-{ecs(r)}-fc.index',
   'aifs': lambda d, r: f'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{d}/{r}z/aifs-single/0p25/oper/{d}{r}0000-90h-oper-fc.index',
-  'icon': lambda d, r: f'https://opendata.dwd.de/weather/nwp/icon-eu/grib/{r}/u_10m/icon-eu_europe_regular-lat-lon_single-level_{d}{r}_078_U_10M.grib2.bz2',
+  'icon': lambda d, r: f'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/U_10M/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT078H00M.grib2',   # DWD's new address since 3 Dec 2026 (F1 A)
   'arome': lambda d, r: f'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{iso(d, r)}/arome/001/SP1/arome__001__SP1__48H__{iso(d, r)}.grib2',
 }
 PLANNED = [(1, 45), (4, 45), (7, 45), (13, 45), (19, 45)]

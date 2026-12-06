@@ -27,7 +27,7 @@ def url(src, d, r, need):
         return f'{ECMWF_S3}/{d}/{r}z/aifs-single/0p25/oper/{d}{r}0000-{_up6(min(need, 240))}h-oper-fc.index'
     if src == 'icon':
         h = min(need, 120); h = h if h <= 78 else _up3(h)
-        return f'https://opendata.dwd.de/weather/nwp/icon-eu/grib/{r}/u_10m/icon-eu_europe_regular-lat-lon_single-level_{d}{r}_{h:03d}_U_10M.grib2.bz2'
+        return f'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/U_10M/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT{h:03d}H00M.grib2'   # DWD's new address since 3 Dec 2026 (F1 A)
     if src == 'arome':   # the last package of the 0.01 deg run
         return f'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{_iso(d, r)}/arome/001/SP1/arome__001__SP1__48H__{_iso(d, r)}.grib2'
     if src == 'ukv':

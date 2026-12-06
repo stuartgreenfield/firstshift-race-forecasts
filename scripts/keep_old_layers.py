@@ -4,7 +4,7 @@ its hours shifted to the new pack's time base, and marked latest=False, kept=Tru
 A kept layer is dropped once it no longer reaches 12 hours ahead.
 F8 (Stuart 25 Nov 2026 15:30): a layer the new build fetched from an OLDER run than the live one (the newest run timed out and the build fell
 back) never replaces the newer live layer: the live one is kept as it is. Usage: python3 scripts/keep_old_layers.py prev site"""
-import json, os, shutil, sys, time
+import json, os, re, shutil, sys, time
 PREV, SITE = sys.argv[1], sys.argv[2]
 ONLY = [x.strip() for x in os.environ.get('FS_ONLY', '').split(',') if x.strip()]   # F4: the models this run fetched; every other layer is the live one, carried across as it is
 def src_of(i): return 'ens' if (len(i) == 3 and i[0] == 'e' and i[1:].isdigit()) else i
@@ -45,7 +45,7 @@ for area in sorted(os.listdir(SITE)):
         if ONLY and src_of(L['id']) not in ONLY:   # F4: not fetched this run on purpose: still the newest run, not an older one kept
             new['layers'].append(L); added.append(L['id'] + ' (carried)'); new.setdefault('runs', {})[L['id']] = (old.get('runs') or {}).get(L['id'], ''); continue
         L = dict(L, latest=False, kept=True); new['layers'].append(L); added.append(L['id'])
-        new.setdefault('runs', {})[L['id']] = (old.get('runs') or {}).get(L['id'], '') + ' (older run kept)'
+        new.setdefault('runs', {})[L['id']] = re.sub(r'( \(older run kept\))+$', '', (old.get('runs') or {}).get(L['id'], '')) + ' (older run kept)'   # F2 (Stuart 6 Dec 2026 08:06): once, never piled up
     if 'overview' not in new and old.get('overview'):   # F4: a run without ECMWF keeps the live big-picture chart
         ov = old['overview']; src = os.path.join(PREV, area, 'pack', ov.get('file', ''))
         if ov.get('file') and os.path.exists(src):
