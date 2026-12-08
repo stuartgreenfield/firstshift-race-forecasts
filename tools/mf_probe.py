@@ -14,8 +14,15 @@ MODELS = {
 }
 IND = {'u': 'U_COMPONENT_OF_WIND__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND', 'v': 'V_COMPONENT_OF_WIND__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND'}
 
+HDR = {}
 def token():
     if not APP: sys.exit('MF_APPLICATION_ID is not set in this run')
+    if APP.count('.') == 2:   # a JWT: an API key (header apikey) or a one-hour token, not an Application ID
+        try:
+            pl = json.loads(base64.urlsafe_b64decode(APP.split('.')[1] + '=' * (-len(APP.split('.')[1]) % 4)))
+            print('secret: a JWT; expires', time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(pl.get('exp', 0))), '; type fields:', sorted(k for k in pl if k in ('keytype', 'tokenType', 'token_type', 'scope', 'sub', 'aut')), flush=True)
+        except Exception as e: print('secret: JWT shape but payload unreadable', e, flush=True)
+        HDR['apikey'] = APP; return None
     print('secret: present,', len(APP), 'characters, base64 shape:', bool(re.fullmatch(r'[A-Za-z0-9+/=]+', APP)), flush=True)
     req = urllib.request.Request(TOKEN_URL, data=b'grant_type=client_credentials', headers={'Authorization': 'Basic ' + APP,
           'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'})
@@ -31,7 +38,7 @@ def token():
 
 def get(tok, path, params, binary=False):
     q = urllib.parse.urlencode(params, doseq=True)
-    req = urllib.request.Request(f'{BASE}/{path}?{q}', headers={'Authorization': 'Bearer ' + tok})
+    req = urllib.request.Request(f'{BASE}/{path}?{q}', headers=dict(HDR) if not tok else {'Authorization': 'Bearer ' + tok})
     for i in range(4):
         try:
             with urllib.request.urlopen(req, timeout=120) as r: b = r.read(); return b if binary else b.decode('utf-8', 'replace')
