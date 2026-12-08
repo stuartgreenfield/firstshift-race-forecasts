@@ -5,7 +5,9 @@ Never prints the Application ID or the token."""
 import base64, json, os, re, sys, time, urllib.parse, urllib.request
 
 APP = os.environ.get('MF_APPLICATION_ID', '').strip().strip('"\'').strip()
-if APP.lower().startswith('basic '): APP = APP[6:].strip()   # if the whole header was pasted
+_m = re.search(r'Basic\s+([A-Za-z0-9+/=_-]+)', APP)
+if _m: APP = _m.group(1)   # the whole curl line or header was pasted: keep only the Application ID after "Basic"
+print('secret: after tidying,', len(APP), 'characters; dots:', APP.count('.'), '; Basic found:', bool(_m), flush=True)
 TOKEN_URL = 'https://portail-api.meteofrance.fr/token'
 BASE = 'https://public-api.meteofrance.fr/public'
 MODELS = {
