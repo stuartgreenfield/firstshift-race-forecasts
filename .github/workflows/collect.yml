@@ -19,6 +19,10 @@ on:
         description: 'Started by the Cloudflare clock (collect only when due, as on the schedule)'
         type: boolean
         default: false
+      copy_only:
+        description: 'Copy only: no collection, just copy the published forecasts into Race (stage 1, 8 Dec 2026)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,6 +33,7 @@ concurrency:
 
 jobs:
   gate:
+    if: inputs.copy_only != true
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.g.outputs.run }}
@@ -63,7 +68,8 @@ jobs:
     needs: [gate, shared]
     if: always() && needs.gate.outputs.run == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Stage 1 (Stuart 8 Dec 2026 07:44 "4 go"): 120 to 40 minutes; the longest area job in the last 58 runs took 21 minutes.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -165,7 +171,8 @@ jobs:
     needs: publish
     if: needs.publish.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Stage 1 (8 Dec 2026): 60 to 50 minutes; each pre-route keeps its own step limit (20 to 40) inside it.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -194,6 +201,8 @@ jobs:
           name: site-data
           path: site
       - name: Install the browser
+        timeout-minutes: 10
+        continue-on-error: true
         run: |
           npm i --no-save playwright@1.47.2
           npx playwright install chromium || true
@@ -231,6 +240,8 @@ jobs:
           path: pre
       - name: Lay every race's pre-routes over the forecasts, only those built on these forecasts
         run: python3 scripts/premerge.py site pre | tee premerge.txt
+      - name: Mark when the pre-routes were added (stage 1, 8 Dec 2026), so a copy into Race can tell this publish from the first
+        run: python3 -c "import json,time;p='site/status.json';j=json.load(open(p));j['preroutes']=time.strftime('%Y-%m-%dT%H:%MZ',time.gmtime());json.dump(j,open(p,'w'),indent=1)" || echo "status.json not marked"
       - name: Publish again with the pre-routes
         if: inputs.dry_run != true
         run: |
@@ -244,8 +255,50 @@ jobs:
   # "A plus" (Stuart 30 Nov 2026 11:38): after publishing, Race's own test and live sites take the new forecasts straight away, with the
   # same Race code kept (tools/race_refresh.sh in firstshift-race, the step the hourly Claude task did). Needs the secret RACE_PUSH_TOKEN
   # (Stuart's fine-grained token: firstshift-race, Contents read and write); without it this job says so and does nothing.
+  # Stage 1 (Stuart 8 Dec 2026 07:44 "4 go"; FORECAST-STAGE1-PLAN-2026-12-08.md): Race takes the forecasts straight after the FIRST publish,
+  # without waiting for the pre-routes (the 7 Dec 16:15 run held every forecast for 1 h 37 behind one slow pre-route). The race job below
+  # copies again once the pre-routes are in. Switched on only by the repository variable RACE_FIRST=on, because race_refresh.sh (TOOLS)
+  # compares "built" alone and would then skip the second copy; asked of TOOLS in MAILBOX-TOOLS. Copy only (input copy_only) runs this job alone.
+  race-first:
+    needs: [publish]
+    if: always() && inputs.dry_run != true && (inputs.copy_only == true || (needs.publish.result == 'success' && vars.RACE_FIRST == 'on'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RACE_PUSH_TOKEN: ${{ secrets.RACE_PUSH_TOKEN }}
+      # Stuart 1 Dec 2026 12:59 ("2. yes"): the job updates LIVE as well as the test copy, each with the code it already has (the copy step
+      # was proven on the test copy at 10:08 UTC that day). A refresh never changes a branch's code and never replaces a newer release (lease).
+      # Stage 1 (8 Dec 2026): a run from any branch but main copies into Race's TEST copy only, never live.
+      RACE_BRANCHES: ${{ github.ref_name == 'main' && (vars.RACE_BRANCHES || 'live test') || 'test' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy the forecasts into Race's sites
+        run: |
+          if [ -z "$RACE_PUSH_TOKEN" ]; then echo "No RACE_PUSH_TOKEN yet: Race's sites are refreshed by the hourly task meanwhile."; exit 0; fi
+          # R09 (1 Dec 2026): this step failed silently on 30 Nov. Race's site build needs the code compactor (terser, the version the
+          # TOOLS workspace uses), and its push went to the plain address with no token. Both are given here, and the job now FAILS when a
+          # branch is not refreshed, so it shows red instead of "success".
+          mkdir -p "$RUNNER_TEMP/jstools"
+          (cd "$RUNNER_TEMP/jstools" && npm install --no-audit --no-fund --silent terser@5.31.6)
+          export TERSER="$RUNNER_TEMP/jstools/node_modules/terser"
+          git config --global url."https://x-access-token:${RACE_PUSH_TOKEN}@github.com/stuartgreenfield/firstshift-race".insteadOf "https://github.com/stuartgreenfield/firstshift-race"
+          git fetch -q origin +refs/heads/site:refs/remotes/origin/site
+          git clone -q "https://x-access-token:${RACE_PUSH_TOKEN}@github.com/stuartgreenfield/firstshift-race.git" race
+          git -C race config user.name "FirstShift Race forecasts"; git -C race config user.email "forecasts@users.noreply.github.com"
+          git config --global user.name "FirstShift Race forecasts"; git config --global user.email "forecasts@users.noreply.github.com"
+          set +e
+          OUT=$(RACE_ONLY="$RACE_BRANCHES" bash race/tools/race_refresh.sh "$PWD" 2>&1); RC=$?
+          set -e
+          echo "$OUT"
+          if [ $RC -ne 0 ] || echo "$OUT" | grep -q "not refreshed"; then echo "::error::Race's forecasts were NOT copied ($RACE_BRANCHES)"; exit 1; fi
+
   race:
-    needs: [collect]
+    needs: [collect, race-first]
     if: always() && needs.collect.result == 'success' && inputs.dry_run != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -253,7 +306,8 @@ jobs:
       RACE_PUSH_TOKEN: ${{ secrets.RACE_PUSH_TOKEN }}
       # Stuart 1 Dec 2026 12:59 ("2. yes"): the job updates LIVE as well as the test copy, each with the code it already has (the copy step
       # was proven on the test copy at 10:08 UTC that day). A refresh never changes a branch's code and never replaces a newer release (lease).
-      RACE_BRANCHES: ${{ vars.RACE_BRANCHES || 'live test' }}
+      # Stage 1 (8 Dec 2026): a run from any branch but main copies into Race's TEST copy only, never live.
+      RACE_BRANCHES: ${{ github.ref_name == 'main' && (vars.RACE_BRANCHES || 'live test') || 'test' }}
     steps:
       - uses: actions/checkout@v4
         with:
