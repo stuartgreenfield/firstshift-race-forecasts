@@ -213,6 +213,18 @@ jobs:
           # 8 Dec 2026: the system packages step waited on a slow package mirror (48 kB/s, 10 minutes, the step's limit) while the browser
           # itself downloads in 4 s and the runner already has what it needs (the pre-routes ran fine after the cut). At most 90 s now.
           timeout 90 npx playwright install-deps chromium || echo 'system packages not refreshed in 90 s; using what the runner has'
+      # 8 Dec 2026: the pre-routes run on Route's public router page, which knows only the models it was built with: a wind layer it does not
+      # know (UKV long 'ukvl', UKV latest 'ukvh') stopped it dead (dry run 48091805860, every pre-route to its time limit). The pre-routes do
+      # not need those layers, so they are taken out of the copy the router reads; the published packs keep them.
+      - name: Hide the layers the router page does not know
+        run: |
+          python3 - <<'EOF'
+          import glob, json
+          for p in glob.glob('site/*/pack/pack.json'):
+              j = json.load(open(p)); n = len(j.get('layers', []))
+              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh')]
+              if len(j['layers']) != n: json.dump(j, open(p, 'w')); print(p, 'hid', n - len(j['layers']), 'layers')
+          EOF
       - name: Pre-route ${{ matrix.args }}
         continue-on-error: true
         timeout-minutes: ${{ matrix.limit }}
