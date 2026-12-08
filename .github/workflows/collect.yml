@@ -243,8 +243,11 @@ jobs:
           path: pre
       - name: Lay every race's pre-routes over the forecasts, only those built on these forecasts
         run: python3 scripts/premerge.py site pre | tee premerge.txt
-      - name: Mark when the pre-routes were added (stage 1, 8 Dec 2026), so a copy into Race can tell this publish from the first
-        run: python3 -c "import json,time;p='site/status.json';j=json.load(open(p));j['preroutes']=time.strftime('%Y-%m-%dT%H:%MZ',time.gmtime());json.dump(j,open(p,'w'),indent=1)" || echo "status.json not marked"
+      # Stuart 8 Dec 2026 13:29 ("agree go for first"): status.json "built" moves on to the time the pre-routes were added, so the copy into
+      # Race (race_refresh.sh compares "built" only) takes this second publish too; the forecasts' own time stays in "forecasts_built".
+      # The app reads each area's pack/pack.json "built" (unchanged here), so its forecast time, offline downloads and pre-route match are untouched.
+      - name: Mark when the pre-routes were added, so the copy into Race takes them
+        run: python3 -c "import json,time;p='site/status.json';j=json.load(open(p));t=time.strftime('%Y-%m-%dT%H:%MZ',time.gmtime());j.setdefault('forecasts_built',j.get('built'));j['preroutes']=t;j['built']=t if t!=j.get('built') else j['built'];json.dump(j,open(p,'w'),indent=1)" || echo "status.json not marked"
       - name: Publish again with the pre-routes
         if: inputs.dry_run != true
         run: |
@@ -260,11 +263,11 @@ jobs:
   # (Stuart's fine-grained token: firstshift-race, Contents read and write); without it this job says so and does nothing.
   # Stage 1 (Stuart 8 Dec 2026 07:44 "4 go"; FORECAST-STAGE1-PLAN-2026-12-08.md): Race takes the forecasts straight after the FIRST publish,
   # without waiting for the pre-routes (the 7 Dec 16:15 run held every forecast for 1 h 37 behind one slow pre-route). The race job below
-  # copies again once the pre-routes are in. Switched on only by the repository variable RACE_FIRST=on, because race_refresh.sh (TOOLS)
-  # compares "built" alone and would then skip the second copy; asked of TOOLS in MAILBOX-TOOLS. Copy only (input copy_only) runs this job alone.
+  # copies again once the pre-routes are in (the second publish moves status.json "built" on, so race_refresh.sh takes it; Stuart 13:29).
+  # On unless the repository variable RACE_FIRST is "off". Copy only (input copy_only) runs this job alone.
   race-first:
     needs: [publish]
-    if: always() && inputs.dry_run != true && (inputs.copy_only == true || (needs.publish.result == 'success' && vars.RACE_FIRST == 'on'))
+    if: always() && inputs.dry_run != true && (inputs.copy_only == true || (needs.publish.result == 'success' && vars.RACE_FIRST != 'off'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
