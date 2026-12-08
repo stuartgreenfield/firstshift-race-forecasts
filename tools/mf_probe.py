@@ -47,6 +47,10 @@ def get(tok, path, params, binary=False):
             print('  HTTP', e.code, body, flush=True)
             if e.code in (429, 500, 502, 503) and i < 3: time.sleep(5 * (i + 1)); continue
             raise
+        except urllib.error.URLError as e:
+            print('  connection:', e.reason, flush=True)
+            if i < 3: time.sleep(5 * (i + 1)); continue
+            raise
 
 def main():
     tok = token()
