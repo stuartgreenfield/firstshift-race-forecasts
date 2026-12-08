@@ -12,8 +12,8 @@ def head(u):
     try:
         with urllib.request.urlopen(urllib.request.Request(u, method='HEAD', headers={'User-Agent': 'FirstShift-Race-forecasts'}), timeout=15) as r: return r.status == 200
     except Exception: return False
-def cyc(hours_ago):
-    t = time.time() - hours_ago * 3600; t -= t % (6 * 3600); return time.strftime('%Y%m%d', time.gmtime(t)), time.strftime('%H', time.gmtime(t))
+def cyc(hours_ago, step=6):
+    t = time.time() - hours_ago * 3600; t -= t % (step * 3600); return time.strftime('%Y%m%d', time.gmtime(t)), time.strftime('%H', time.gmtime(t))
 def iso(d, r): return f'{d[:4]}-{d[4:6]}-{d[6:]}T{r}:00:00Z'
 ecs = lambda r: 'oper' if r in ('00', '12') else 'scda'
 LAST = {
@@ -23,6 +23,11 @@ LAST = {
   'icon': lambda d, r: f'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/U_10M/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT078H00M.grib2',   # DWD's new address since 3 Dec 2026 (F1 A)
   'arome': lambda d, r: f'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{iso(d, r)}/arome/001/SP1/arome__001__SP1__48H__{iso(d, r)}.grib2',
 }
+def mo_vt(d, r, h): return time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
+MO = 'https://met-office-atmospheric-model-data.s3-eu-west-2.amazonaws.com'
+# 8 Dec 2026 (Stuart 14:21 "as fast as we possibly can"): UKV and the Met Office global model watched too; they waited for the planned collections
+LAST['ukv'] = lambda d, r: f'{MO}/uk-deterministic-2km/{d}T{r}00Z/{mo_vt(d, r, 54)}-PT0054H00M-wind_speed_at_10m.nc'
+LAST['mog'] = lambda d, r: f'{MO}/global-deterministic-10km/{d}T{r}00Z/{mo_vt(d, r, 54)}-PT0054H00M-wind_speed_at_10m.nc'
 PLANNED = [(1, 45), (4, 45), (7, 45), (13, 45), (19, 45)]
 def decide(event, status, now=None):
     now = now or time.time()
@@ -37,8 +42,9 @@ def decide(event, status, now=None):
     have = {k: str(v.get('run')) for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
     newer = []
     for src, u in LAST.items():
-        for k in range(4):
-            d, r = cyc(k * 6); run = d + r
+        st = 3 if src == 'arome' else 6   # 8 Dec 2026: AROME every 3 hours
+        for k in range(4 * 6 // st):
+            d, r = cyc(k * st, st); run = d + r
             if have.get(src) and run <= have[src]: break
             uu = u(d, r)
             if head(uu) or (src == 'gfs' and head(uu.replace('https://noaa-gfs-bdp-pds.s3.amazonaws.com', 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod'))): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break

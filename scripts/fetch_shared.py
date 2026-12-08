@@ -18,9 +18,9 @@ S = min(b['box']['s'] for b in boxes); N = max(b['box']['n'] for b in boxes); W 
 HRS = max(int(b['course'].get('hours', 48)) for b in boxes) + 6
 T_END = time.time() + float(os.environ.get('FS_FETCH_MIN', '20')) * 60   # the same budget as an area job: a source not in by then is left to the areas' last good run
 
-def cycles(lag_h=7, n=4):   # as build.py: the latest 00/06/12/18 UTC runs that should be out by now, newest first
-    t = time.time() - lag_h * 3600; t -= t % (6 * 3600)
-    return [time.strftime('%Y%m%d%H', time.gmtime(t - 6 * 3600 * i)) for i in range(n)]
+def cycles(lag_h=7, n=4, step=6):   # as build.py: the latest 00/06/12/18 UTC runs that should be out by now, newest first
+    t = time.time() - lag_h * 3600; t -= t % (step * 3600)
+    return [time.strftime('%Y%m%d%H', time.gmtime(t - step * 3600 * i)) for i in range(n)]
 def good(path, need_h):
     try: z = np.load(path); return len(z['hours']) >= 3 and float(z['hours'][-1]) >= need_h
     except Exception: return False
@@ -61,7 +61,7 @@ def arome_raw():
     t1 = time.time()
     try: got = landed.newest('arome', 51)
     except Exception: got = None
-    c = got[0] if got else cycles(3)[0]   # F1: the run the areas will try first for AROME (build.py order)
+    c = got[0] if got else cycles(3, step=3)[0]   # F1: the run the areas will try first for AROME (build.py order)
     env = dict(os.environ, FS_DATA=os.path.join(OUT, 'arome_raw'), FS_BOX='35,62,-15.5,12.5', FS_HOURS='51', FS_RUN=c, FS_RAW_ONLY='1')
     os.makedirs(env['FS_DATA'], exist_ok=True)
     try: r = subprocess.run([sys.executable, os.path.join(HERE, 'fetch.py'), 'arome'], env=env, capture_output=True, text=True, timeout=max(60, min(1200, T_END - t1)))

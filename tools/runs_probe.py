@@ -32,3 +32,12 @@ for r in ('00', '03', '06', '09', '12'):
     try:
         with urllib.request.urlopen(urllib.request.Request(u, method='HEAD'), timeout=20) as x: print('icon-eu', r, 'Z +30 h:', x.status, x.headers.get('Last-Modified'))
     except Exception as e: print('icon-eu', r, 'Z +30 h:', str(e)[:60])
+# 8 Dec 2026: the new watching (AROME every 3 hours; UKV and Met Office global) through the real code
+import os, sys, json
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import landed
+for s in ('arome', 'ukv', 'mog', 'gfs', 'icon'): print('landed', s, landed.newest(s, 54), flush=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gate
+st = json.load(urllib.request.urlopen('https://raw.githubusercontent.com/stuartgreenfield/firstshift-race-forecasts/site/status.json', timeout=20))
+print('published runs:', {k: v.get('run') for k, v in st.get('received', {}).items() if isinstance(v, dict) and k in ('arome', 'ukv', 'mog', 'gfs', 'icon')}, flush=True)
+fake = dict(st); fake['built'] = '2026-12-08T00:00Z'   # as if nothing had been published for hours, so only the newer-run rule speaks
+print('gate (newer-run rule only):', gate.decide('schedule', fake, now=time.time() + 0)[1], flush=True)

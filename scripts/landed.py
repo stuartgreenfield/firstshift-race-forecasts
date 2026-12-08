@@ -30,6 +30,9 @@ def url(src, d, r, need):
         return f'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/U_10M/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT{h:03d}H00M.grib2'   # DWD's new address since 3 Dec 2026 (F1 A)
     if src == 'arome':   # the last package of the 0.01 deg run
         return f'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{_iso(d, r)}/arome/001/SP1/arome__001__SP1__48H__{_iso(d, r)}.grib2'
+    if src == 'mog':   # 8 Dec 2026: Met Office global 10 km, watched too (it landed about 5.5 h after its run, we took it at about 7.8 h)
+        h = min(need, 54); vt = time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
+        return f'{MO}/global-deterministic-10km/{d}T{r}00Z/{vt}-PT{h:04d}H00M-wind_speed_at_10m.nc'
     if src == 'ukv':
         h = min(need, 54); vt = time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
         return f'{MO}/uk-deterministic-2km/{d}T{r}00Z/{vt}-PT{h:04d}H00M-wind_speed_at_10m.nc'
@@ -49,9 +52,10 @@ def _there1(u):
         except Exception: pass
     return None   # could not tell
 
-def recent(n=6, now=None):
-    t = (now or time.time()) - 3600; t -= t % (6 * 3600)   # no run is out within an hour of its run time
-    return [time.strftime('%Y%m%d%H', time.gmtime(t - 6 * 3600 * i)) for i in range(n)]
+STEP = {'arome': 3}   # 8 Dec 2026 (Stuart 14:21 "every 3 hours"): AROME runs every 3 hours (00, 03, ... 21Z), each to 51 h; the others every 6
+def recent(n=6, now=None, step=6):
+    t = (now or time.time()) - 3600; t -= t % (step * 3600)   # no run is out within an hour of its run time
+    return [time.strftime('%Y%m%d%H', time.gmtime(t - step * 3600 * i)) for i in range(n)]
 
 def _api(src, need_h):
     """8 Dec 2026 (FORECASTS window): AROME and ARPEGE runs that Meteo-France's API holds (mf_api.py, listed by the shared job)."""
@@ -63,7 +67,7 @@ def _api(src, need_h):
 def newest(src, need_h, n=6, skip=lambda c: False):
     api = _api(src, need_h)
     if url(src, '20260101', '00', need_h) is None: return sorted(set(api), reverse=True) or None
-    runs = [c for c in recent(n) if not skip(c)]
+    st = STEP.get(src, 6); runs = [c for c in recent(n * 6 // st, step=st) if not skip(c)]
     with ThreadPoolExecutor(len(runs) or 1) as ex: got = list(ex.map(lambda c: _there(url(src, c[:8], c[8:], need_h)), runs))
     if all(g is None for g in got) and not api: return None   # the server could not be asked: fall back to the fixed wait
     return sorted({c for c, g in zip(runs, got) if g} | {c for c in api if c in runs or not runs}, reverse=True)

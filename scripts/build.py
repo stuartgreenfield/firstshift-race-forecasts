@@ -16,10 +16,10 @@ REGIONAL = {'ukv', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mar
 # files are complete, checked on the providers' servers on 24 Nov for the 00Z run: AROME 0.01 deg all hours by 01:55 (Meteo-France bucket),
 # ICON-EU all hours by 03:27 (DWD open data). Everything else keeps the 7 hours used since 12 Nov until its timing is checked.
 LAG = {'arome': 3, 'icon': 4, 'gfs': 5}   # 24 Nov 19:10 (Stuart 19:06 "Go"): GFS 0.25 is expected out within 5 h of its run (to be confirmed by the new-run watcher's log); at 7 h a 16:00 build still took 06Z
-def cycles(lag_h=7, n=4):
+def cycles(lag_h=7, n=4, step=6):
     """Latest 00/06/12/18 UTC cycles that should be published by now, newest first."""
-    t = time.time() - lag_h * 3600; t -= t % (6 * 3600)
-    return [time.strftime('%Y%m%d%H', time.gmtime(t - 6 * 3600 * i)) for i in range(n)]
+    t = time.time() - lag_h * 3600; t -= t % (step * 3600)
+    return [time.strftime('%Y%m%d%H', time.gmtime(t - step * 3600 * i)) for i in range(n)]
 
 import landed   # F1 (Stuart 25 Nov 15:30): runs chosen by checking they have landed
 def order(src, hrs, cyc):
@@ -28,7 +28,7 @@ def order(src, hrs, cyc):
     skip = (lambda c: c[-2:] in ('06', '18')) if (src == 'ens' and hrs > 100) else (lambda c: False)   # the ensemble's 06Z and 18Z runs stop at 144 h
     try: got = landed.newest(src, hrs, skip=skip)
     except Exception as e: print(src, 'landed check failed:', e, flush=True); got = None
-    old = [c for c in (cycles(LAG.get(src, 7)) if src in LAG else cyc) if not skip(c)]
+    old = [c for c in (cycles(LAG.get(src, 7), n=8 if src == 'arome' else 4, step=3 if src == 'arome' else 6) if src in LAG else cyc) if not skip(c)]   # 8 Dec 2026: AROME every 3 hours
     if not got: return old
     return got + [c for c in old if c < got[-1]]
 
