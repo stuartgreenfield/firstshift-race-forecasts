@@ -33,8 +33,8 @@ def url(src, d, r, need):
     if src == 'mog':   # 8 Dec 2026: Met Office global 10 km, watched too (it landed about 5.5 h after its run, we took it at about 7.8 h)
         h = min(need, 54); vt = time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
         return f'{MO}/global-deterministic-10km/{d}T{r}00Z/{vt}-PT{h:04d}H00M-wind_speed_at_10m.nc'
-    if src == 'ukv':
-        h = min(need, 54); vt = time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
+    if src in ('ukv', 'ukvl', 'ukvh'):
+        h = min(need, {'ukv': 54, 'ukvl': 120, 'ukvh': 12}[src]); h = h if h <= 54 else -(-h // 3) * 3; vt = time.strftime('%Y%m%dT%H00Z', time.gmtime(time.mktime(time.strptime(d + r, '%Y%m%d%H')) - time.timezone + h * 3600))
         return f'{MO}/uk-deterministic-2km/{d}T{r}00Z/{vt}-PT{h:04d}H00M-wind_speed_at_10m.nc'
     return None
 
@@ -52,9 +52,10 @@ def _there1(u):
         except Exception: pass
     return None   # could not tell
 
-STEP = {'arome': 3}   # 8 Dec 2026 (Stuart 14:21 "every 3 hours"): AROME runs every 3 hours (00, 03, ... 21Z), each to 51 h; the others every 6
-def recent(n=6, now=None, step=6):
-    t = (now or time.time()) - 3600; t -= t % (step * 3600)   # no run is out within an hour of its run time
+STEP = {'arome': 3, 'ukv': 3, 'ukvh': 1, 'ukvl': 12}   # 8 Dec 2026: UKV to 54 h every 3 hours; UKV hourly to 12 h; UKV long 03Z and 15Z only (OFFSET)
+OFFSET = {'ukvl': 3}   # 8 Dec 2026 (Stuart 14:21 "every 3 hours"): AROME runs every 3 hours (00, 03, ... 21Z), each to 51 h; the others every 6
+def recent(n=6, now=None, step=6, offset=0):
+    t = (now or time.time()) - 3600 - offset * 3600; t -= t % (step * 3600); t += offset * 3600   # no run is out within an hour of its run time
     return [time.strftime('%Y%m%d%H', time.gmtime(t - step * 3600 * i)) for i in range(n)]
 
 def _api(src, need_h):
@@ -67,7 +68,7 @@ def _api(src, need_h):
 def newest(src, need_h, n=6, skip=lambda c: False):
     api = _api(src, need_h)
     if url(src, '20260101', '00', need_h) is None: return sorted(set(api), reverse=True) or None
-    st = STEP.get(src, 6); runs = [c for c in recent(n * 6 // st, step=st) if not skip(c)]
+    st = STEP.get(src, 6); runs = [c for c in recent(max(2, n * 6 // st), step=st, offset=OFFSET.get(src, 0)) if not skip(c)]
     with ThreadPoolExecutor(len(runs) or 1) as ex: got = list(ex.map(lambda c: _there(url(src, c[:8], c[8:], need_h)), runs))
     if all(g is None for g in got) and not api: return None   # the server could not be asked: fall back to the fixed wait
     return sorted({c for c, g in zip(runs, got) if g} | {c for c in api if c in runs or not runs}, reverse=True)

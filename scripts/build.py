@@ -8,9 +8,13 @@ SOURCES = ['ecmwf', 'aifs', 'gfs', 'ukv', 'mog', 'icon', 'arome', 'arpege', 'nws
 # "gfs,icon") fetches only those; the publish step carries every other layer across from the live pack unchanged (keep_old_layers.py), so one
 # model's new run reaches phones in minutes instead of waiting for a full rebuild of every model.
 ONLY = [x.strip() for x in os.environ.get('FS_ONLY', '').split(',') if x.strip()]
+# 8 Dec 2026 (Stuart 14:29 and 15:16 "all we can get"): two more UKV layers beside 'ukv' (now the newest 54 h run, every 3 hours):
+# 'ukvl' the 03Z and 15Z runs to 120 h, for longer races; 'ukvh' the newest hourly run, to 12 h, for inshore and the start. Switched on by
+# FS_UKV_EXTRA=1 (always on test branches; on main only once the app knows them: the Layers list needs each model's style).
+if os.environ.get('FS_UKV_EXTRA') == '1': SOURCES = SOURCES[:4] + ['ukvl', 'ukvh'] + SOURCES[4:]
 if ONLY: SOURCES = [x for x in SOURCES if x in ONLY]; print('only these models this run:', SOURCES, flush=True)
 # models that cover only European waters, and the global one used instead where they do not reach (21 Nov 2026, Sydney Hobart, F114)
-REGIONAL = {'ukv', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mars'}; GLOBAL_ONLY = {'glocur'}
+REGIONAL = {'ukv', 'ukvl', 'ukvh', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mars'}; GLOBAL_ONLY = {'glocur'}
 
 # 24 Nov 2026 (Stuart 10:02, "add server run"; 07:52, the newest runs delivered at once): hours after the run time from which a model's
 # files are complete, checked on the providers' servers on 24 Nov for the 00Z run: AROME 0.01 deg all hours by 01:55 (Meteo-France bucket),
@@ -99,7 +103,7 @@ for race in RACES:
                 r = subprocess.run([sys.executable, os.path.join(HERE, 'fetch.py'), src], env=dict(env, FS_RUN=c), capture_output=True, text=True, timeout=min(1500, left))
             except subprocess.TimeoutExpired:
                 log[f'{race}:{src}'] = f'{c} timed out'; print(src, 'try', log[f'{race}:{src}'], flush=True); continue   # every failed try in the job log, not only the last (19 Nov 2026)
-            need = min(hrs, 240) - 12 if (src in ('ecmwf', 'ecmet', 'ecwav') and c[-2:] in ('06', '18') and hrs > 144) else (12 if src == 'mars' else 30) + 6 * i   # F2: a 06Z/18Z run counts only when joined to its full length
+            need = min(hrs, 240) - 12 if (src in ('ecmwf', 'ecmet', 'ecwav') and c[-2:] in ('06', '18') and hrs > 144) else (10 if src == 'ukvh' else (12 if src == 'mars' else 30) + 6 * i)   # F2 (ukvh: a 12 h run, 8 Dec 2026): a 06Z/18Z run counts only when joined to its full length
             if r.returncode == 0 and good(out, need):
                 log[f'{race}:{src}'] = f'{c} in {time.time() - t1:.0f}s'; recv[src] = dict(run=c, at=int(time.time()), latest=(c == first), newest=first); break
             why = 'exit ' + str(r.returncode) if r.returncode else 'too few hours'

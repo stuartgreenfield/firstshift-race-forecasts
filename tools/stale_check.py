@@ -6,7 +6,7 @@ keeps (status.json arrivals, up to 12 runs) plus two of its cycles (6 h for the 
 Usage: python3 tools/stale_check.py <status.json>   exit 1 when any model is stale, printing why."""
 import json, sys, time, calendar
 j = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'site/status.json'))
-now = time.time(); CYC = {'ens': 12}; bad = []; rows = []
+now = time.time(); CYC = {'ens': 12, 'ukvl': 12, 'ukvh': 3}; bad = []; rows = []
 def rt(run): return calendar.timegm(time.strptime(str(run)[:10], '%Y%m%d%H'))
 for m, v in sorted((j.get('received') or {}).items()):
     if not isinstance(v, dict) or not v.get('run'): continue

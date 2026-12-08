@@ -77,7 +77,9 @@ def add(kind, k, name, note, keys, sc, sp, ev):
     run = time.strftime('%HZ %a %d %b', time.gmtime(float(z['t0']))); runs[k] = run
     layers.append(dict(kind=kind, id=k, name=name, note=note + ', run ' + run, full=full, lite=lite, run_t0=float(z['t0']), recv=RECV.get(k, {}).get('at'), latest=RECV.get(k, {}).get('latest'), newest=RECV.get(k, {}).get('newest')))
 
-for k, name, note, sp, ev in [('ukv', 'Met Office UKV', 'UK 2 km model, hourly', 2, 3), ('ecmwf', 'ECMWF IFS', 'global 9 km model', 1, 6), ('gfs', 'NOAA GFS', 'global 0.25°', 1, 3),
+for k, name, note, sp, ev in [('ukv', 'Met Office UKV', 'UK 2 km model, hourly', 2, 3),
+                               ('ukvl', 'Met Office UKV long', 'UK 2 km model, 03Z and 15Z runs: hourly to 54 h, then 3-hourly to 120 h', 2, 3),
+                               ('ukvh', 'Met Office UKV latest', 'UK 2 km model, newest hourly run, to 12 h', 2, 1), ('ecmwf', 'ECMWF IFS', 'global 9 km model', 1, 6), ('gfs', 'NOAA GFS', 'global 0.25°', 1, 3),
                                ('aifs', 'ECMWF AIFS', 'AI model, 6-hourly', 1, 6), ('mog', 'Met Office Global', 'global 10 km model', 1, 6),
                                ('icon', 'DWD ICON-EU', 'Europe 7 km model, hourly to 78 h', 2, 3),
                                ('arome', 'Meteo-France AROME HD', 'France 1.1 km model (0.01°), hourly to 51 h; every second point in large areas', 3, 3), ('arpege', 'Meteo-France ARPEGE', 'Europe 0.1° model, hourly to 102 h', 1, 3)]:

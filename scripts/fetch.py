@@ -579,9 +579,9 @@ if __name__ == '__main__':
             o, h, la, lo = icon_eu(); save(s, u=o['u'], v=o['v'], hours=h, lat=la, lon=lo)
         elif s == 'gfs':
             o, h, la, lo = gfs(); save(s, u=o['u'], v=o['v'], hours=h, lat=la, lon=lo)
-        elif s in ('ukv', 'mog'):
-            S, D, h, g = metoffice('uk-deterministic-2km' if s == 'ukv' else 'global-deterministic-10km')
-            u, v, la, lo = regrid_mo(S, D, g, 0.02 if s == 'ukv' else 0.1)
+        elif s in ('ukv', 'ukvl', 'ukvh', 'mog'):   # ukvl, ukvh: the same UKV store, other runs (8 Dec 2026)
+            S, D, h, g = metoffice('global-deterministic-10km' if s == 'mog' else 'uk-deterministic-2km')
+            u, v, la, lo = regrid_mo(S, D, g, 0.1 if s == 'mog' else 0.02)
             save(s, u=u, v=v, hours=h, lat=la, lon=lo)
         elif s == 'ens':   # ECMWF ensemble: 10 of its 50 members, wind only, 6-hourly to 144 h then 12-hourly to 240 h; downloaded once for the whole area, cut per page
             from concurrent.futures import ThreadPoolExecutor

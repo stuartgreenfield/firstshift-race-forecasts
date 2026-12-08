@@ -94,6 +94,7 @@ jobs:
         env:
           FS_STATUS_PART: status-${{ matrix.area }}.json
           FS_SHARED: work/_shared
+          FS_UKV_EXTRA: ${{ github.ref_name != 'main' && '1' || vars.UKV_EXTRA }}   # 8 Dec 2026: UKV long and UKV latest (build.py)
         run: |
           if [ "$(python3 -c "import json;print(json.load(open('config/areas.json')).get('${{ matrix.area }}','on'))" 2>/dev/null || echo on)" = off ]; then echo "${{ matrix.area }} is switched off"; exit 0; fi
           python3 scripts/build.py ${{ matrix.area }}

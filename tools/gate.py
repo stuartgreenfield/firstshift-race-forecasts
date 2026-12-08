@@ -42,7 +42,7 @@ def decide(event, status, now=None):
     have = {k: str(v.get('run')) for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
     newer = []
     for src, u in LAST.items():
-        st = 3 if src == 'arome' else 6   # 8 Dec 2026: AROME every 3 hours
+        st = 3 if src in ('arome', 'ukv') else 6   # 8 Dec 2026: AROME and UKV every 3 hours
         for k in range(4 * 6 // st):
             d, r = cyc(k * st, st); run = d + r
             if have.get(src) and run <= have[src]: break
