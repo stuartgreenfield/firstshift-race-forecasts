@@ -21,6 +21,8 @@ CACHE = os.path.join(OUT, 'cache'); os.makedirs(CACHE, exist_ok=True)
 ECMWF_S3 = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com'
 ECMWF_MIRRORS = [ECMWF_S3, 'https://data.ecmwf.int/forecasts']   # same paths on both; ECMWF's own server takes over when S3 says slow down
 
+GFS_S3 = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
+GFS_NOMADS = 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod'   # 8 Dec 2026 (FORECASTS window, Stuart 13:06): NOAA's own server, same paths, as GFS's second source
 STATS = {'n': 0, 'retry': 0, 'slow': 0.0, 'mirror': 0, 't': 0.0, 'why': {}}   # 21 Nov 2026: each source's log line says how many requests, retries and the slowest one
 def get(u, rng=None, tries=8):
     # 21 Nov 2026 (the 08:19 UTC run waited 50 minutes on ECMWF): a request gives up after 30 s, not 120 s, and alternates between ECMWF's
@@ -31,12 +33,14 @@ def get(u, rng=None, tries=8):
         try:
             url = u
             if u.startswith(ECMWF_S3) and k % 2 == 1: url = ECMWF_MIRRORS[1] + u[len(ECMWF_S3):]; STATS['mirror'] += 1
+            if u.startswith(GFS_S3) and ((k % 2 == 1) != bool(os.environ.get('FS_GFS_NOMADS_FIRST'))): url = GFS_NOMADS + u[len(GFS_S3):]; STATS['mirror'] += 1   # every other try on NOAA's own server (FS_GFS_NOMADS_FIRST: the test, NOAA first)
             rq = urllib.request.Request(url)
             if rng: rq.add_header('Range', f'bytes={rng[0]}-{rng[1]}')
             b = urllib.request.urlopen(rq, timeout=30 if u.startswith(ECMWF_S3) else 120).read()
             dt = time.time() - t; STATS['n'] += 1; STATS['t'] += dt; STATS['slow'] = max(STATS['slow'], dt); return b
         except Exception as e:
             err = e; STATS['retry'] += 1; w = str(getattr(e, 'code', '') or type(e).__name__); STATS['why'][w] = STATS['why'].get(w, 0) + 1
+            if getattr(e, 'code', None) == 404 and u.startswith(GFS_S3) and k == 0: continue   # GFS: not on Amazon yet, ask NOAA's own server (often first) before giving up
             if getattr(e, 'code', None) == 404 or (getattr(e, 'code', None) == 403 and 'cloudferro' in u): break   # not published (yet), or a Copernicus square that holds no sea: no point retrying
             time.sleep(1 + k + random.random() * 2)
     raise err
@@ -125,7 +129,7 @@ def ecmwf(model='ifs', stream='scda', params=('10u', '10v'), step=1, opt=(), hir
 
 
 def gfs():
-    d, r = RUN; base = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
+    d, r = RUN; base = GFS_S3
     U = []; V = []; hrs = []; lat = lon = None
     for hh in [h for h in HOURS_LONG if h <= 48 or (h % 3 == 0 and h <= 120) or h % 6 == 0]:   # hourly for two days, then 3-hourly (GFS is hourly only to 120 h)
         f = f'{base}/gfs.{d}/{r}/atmos/gfs.t{r}z.pgrb2.0p25.f{hh:03d}'

@@ -24,3 +24,12 @@ r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gate.py')], env
 print('gate:', (r.stdout or '').strip()[-500:], (r.stderr or '')[-300:], flush=True)
 try: os.remove(mf_api.TOKFILE)
 except OSError: pass
+
+# 8 Dec 2026: GFS from NOAA's own server (NOMADS), the second source for GFS: 3 hours of the newest run through fetch.py with NOMADS first
+sys.path.insert(0, os.path.join(ROOT, 'scripts')); import landed
+g = landed.newest('gfs', 6) or []
+print('gfs landed (Amazon or NOMADS):', g[:3], flush=True)
+if g:
+    data = os.path.join(ROOT, 'work', 'probe_gfs'); os.makedirs(data, exist_ok=True); t = time.time()
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'fetch.py'), 'gfs'], env=dict(os.environ, FS_DATA=data, FS_BOX='50.45,50.88,-2.05,-0.9', FS_HOURS='3', FS_RUN=g[0], FS_GFS_NOMADS_FIRST='1'), capture_output=True, text=True, timeout=600)
+    print('gfs from NOMADS first', g[0], 'exit', r.returncode, 'in', round(time.time() - t), 's |', (r.stdout or '')[-300:].replace('\n', ' '), '|', (r.stderr or '')[-300:].replace('\n', ' '), flush=True)

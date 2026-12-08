@@ -40,7 +40,8 @@ def decide(event, status, now=None):
         for k in range(4):
             d, r = cyc(k * 6); run = d + r
             if have.get(src) and run <= have[src]: break
-            if head(u(d, r)): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break
+            uu = u(d, r)
+            if head(uu) or (src == 'gfs' and head(uu.replace('https://noaa-gfs-bdp-pds.s3.amazonaws.com', 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod'))): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break
     try:   # 8 Dec 2026 (FORECASTS window): AROME and ARPEGE runs on Meteo-France's API count as out too (mf_api.py; needs the secret)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import mf_api
         if mf_api.available():

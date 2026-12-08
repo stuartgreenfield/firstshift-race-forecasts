@@ -36,6 +36,11 @@ def url(src, d, r, need):
     return None
 
 def _there(u):
+    if u.startswith('https://noaa-gfs-bdp-pds.s3.amazonaws.com'):   # 8 Dec 2026: GFS counts as landed on Amazon or on NOAA's own server
+        a = _there1(u)
+        return True if a else (_there1('https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod' + u[len('https://noaa-gfs-bdp-pds.s3.amazonaws.com'):]) or a)
+    return _there1(u)
+def _there1(u):
     for _ in range(2):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, method='HEAD', headers={'User-Agent': 'FirstShift-forecast'}), timeout=12) as r: return r.status == 200
