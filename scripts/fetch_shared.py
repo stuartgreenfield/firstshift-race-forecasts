@@ -70,6 +70,27 @@ def arome_raw():
     else: info['arome_raw'] = dict(failed=[f"{c}: {((r.stderr or r.stdout) or '')[-200:]}"]); print('arome 0.01 not delivered', flush=True)
 
 print('shared box', S, N, W, E, 'hours', HRS, flush=True)
-with ThreadPoolExecutor(len(SHARED) + 1) as ex: list(ex.map(lambda f: f(), [lambda s=s: one(s) for s in SHARED] + [arome_raw]))
+def arpege_raw():
+    """8 Dec 2026 (FORECASTS window): ARPEGE fetched once here too, so that when the open bucket lacks the run, Meteo-France's API is
+    asked once (only this job holds the secret) and every area finds the hours in work/_shared (arpege_<run>_h<hour>_10u.npz)."""
+    if ONLY and 'arpege' not in ONLY: return
+    try: got = landed.newest('arpege', 102)
+    except Exception: got = None
+    if not got: print('arpege: no run listed, the areas fetch it themselves', flush=True); return
+    c = got[0]; t1 = time.time()
+    env = dict(os.environ, FS_DATA=os.path.join(OUT, 'arpege_raw'), FS_BOX='35,62,-15.5,12.5', FS_HOURS=str(min(HRS, 102)), FS_RUN=c)
+    os.makedirs(env['FS_DATA'], exist_ok=True)
+    try: r = subprocess.run([sys.executable, os.path.join(HERE, 'fetch.py'), 'arpege'], env=env, capture_output=True, text=True, timeout=max(60, min(1200, T_END - t1)))
+    except subprocess.TimeoutExpired: info['arpege_raw'] = dict(failed=[f'{c} timed out']); print('arpege timed out', flush=True); return
+    if r.returncode == 0: info['arpege_raw'] = dict(run=c, at=int(time.time()), secs=round(time.time() - t1)); print('arpege', c, 'in', round(time.time() - t1), 's', flush=True)
+    else: info['arpege_raw'] = dict(failed=[f"{c}: {((r.stderr or r.stdout) or '')[-200:]}"]); print('arpege not delivered', flush=True)
+
+import mf_api   # 8 Dec 2026: which AROME and ARPEGE runs Meteo-France's API holds, for this job and every area job
+if mf_api.available():
+    try: mf_api.write_runs()
+    except Exception as e: print('mf api list failed:', str(e)[:160], flush=True)
+with ThreadPoolExecutor(len(SHARED) + 2) as ex: list(ex.map(lambda f: f(), [lambda s=s: one(s) for s in SHARED] + [arome_raw, arpege_raw]))
+try: os.remove(mf_api.TOKFILE)   # the token never goes into the artifact the area jobs download
+except OSError: pass
 json.dump(info, open(os.path.join(OUT, 'shared.json'), 'w'), indent=1)
 print('delivered', sorted(k for k, v in info.items() if 'run' in v), flush=True)

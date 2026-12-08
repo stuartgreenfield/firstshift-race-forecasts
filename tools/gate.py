@@ -41,6 +41,13 @@ def decide(event, status, now=None):
             d, r = cyc(k * 6); run = d + r
             if have.get(src) and run <= have[src]: break
             if head(u(d, r)): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break
+    try:   # 8 Dec 2026 (FORECASTS window): AROME and ARPEGE runs on Meteo-France's API count as out too (mf_api.py; needs the secret)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import mf_api
+        if mf_api.available():
+            for m, need in (('arome', 48), ('arpege', 102)):
+                rr = [x['run'] for x in mf_api.runs(m) if x.get('last_h', 0) >= need]
+                if rr and (not have.get(m) or rr[0] > have[m]) and not any(n.startswith(m + ' ') for n in newer): newer.append(f'{m} {rr[0]} on the API (published {have.get(m, "none")})')
+    except Exception as e: print('mf api check failed:', str(e)[:160])
     if newer: return True, 'newer runs out: ' + ', '.join(newer)
     return False, 'nothing newer than published (' + ', '.join(f'{k} {have.get(k, "none")}' for k in LAST) + ')'
 if __name__ == '__main__':

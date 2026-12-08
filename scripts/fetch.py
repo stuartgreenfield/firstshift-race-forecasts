@@ -211,7 +211,8 @@ def arome_one_hour(d, r, iso, hh):
     tag = f'aromehd_{d}{r}_h{hh:03d}'
     if len(mf_raw('arome', tag)) == 2: return True
     try: buf = get(f'{MF}/{iso}/arome/001/SP1/arome__001__SP1__{hh:02d}H__{iso}.grib2', tries=3)
-    except Exception: return False
+    except Exception:
+        return arome_api_hour(d, r, hh, tag)   # 8 Dec 2026: Meteo-France's API when the open bucket lacks the hour (mf_api.py)
     with tempfile.NamedTemporaryFile(suffix='.grib2') as tf:
         tf.write(buf); tf.flush()
         with open(tf.name, 'rb') as fh:
@@ -223,6 +224,27 @@ def arome_one_hour(d, r, iso, hh):
                     if sn in ('10u', '10v'):
                         tmp = os.path.join(SHARED, f'{tag}_{sn}.part'); open(tmp, 'wb').write(eccodes.codes_get_message(h)); os.replace(tmp, os.path.join(SHARED, f'{tag}_{sn}.grib2'))
                 finally: eccodes.codes_release(h)
+    return len(mf_raw('arome', tag)) == 2
+
+def mf_box(model, run):
+    """AREA cut to the model's own domain (from the API's description of the run), so Meteo-France is asked only for what it has."""
+    import mf_api
+    b = dict(AREA); e = mf_api.envelope(model, run)
+    if e and len(e) == 4:
+        la_s, lo_w, la_n, lo_e = e if abs(e[0]) <= 90 and abs(e[2]) <= 90 else (e[1], e[0], e[3], e[2])
+        c = dict(s=max(b['s'], la_s), n=min(b['n'], la_n), w=max(b['w'], lo_w), e=min(b['e'], lo_e))
+        if c['s'] < c['n'] and c['w'] < c['e']: return c
+    return b
+def arome_api_hour(d, r, hh, tag):
+    import mf_api
+    if not mf_api.available(): return False
+    try:
+        for sn in ('10u', '10v'):
+            msg = mf_api.grib('arome', d + r, sn, hh, mf_box('arome', d + r))
+            if msg[:4] != b'GRIB': return False
+            tmp = os.path.join(SHARED, f'{tag}_{sn}.part'); open(tmp, 'wb').write(msg); os.replace(tmp, os.path.join(SHARED, f'{tag}_{sn}.grib2'))
+    except Exception as e:
+        print('arome api', hh, str(e)[:120], flush=True); return False
     return len(mf_raw('arome', tag)) == 2
 
 def arome_hd(d, r, iso):
@@ -255,6 +277,24 @@ def mf_raw(model, tag):
         f = os.path.join(SHARED, f'{tag}_{sn}.grib2')
         if os.path.exists(f): out.append(open(f, 'rb').read())
     return out
+def arpege_api_group(model, d, r, a, b, want):
+    """The hours a..b of an ARPEGE run from Meteo-France's API, saved exactly as the bucket's would be (npz per hour, AREA)."""
+    import mf_api
+    if not mf_api.available(): return False
+    global BOX
+    hrs = [h for h in range(a, b + 1) if h in want] or [a]; ok = 0
+    for st in hrs:
+        try:
+            for sn in ('10u', '10v'):
+                msg = mf_api.grib('arpege', d + r, sn, st, mf_box('arpege', d + r))
+                keep = BOX; BOX = AREA
+                try: arr, la, lo = grib_crop(msg)
+                finally: BOX = keep
+                np.savez(os.path.join(SHARED, f'{model}_{d}{r}_h{st:03d}_{sn}.npz'), a=arr, la=la, lo=lo)
+            ok += 1
+        except Exception as e: print('arpege api', st, str(e)[:120], flush=True)
+    return ok > 0
+
 def meteofrance(model):
     import eccodes, tempfile
     d, r = RUN; iso = f'{d[:4]}-{d[4:6]}-{d[6:]}T{r}:00:00Z'
@@ -267,7 +307,10 @@ def meteofrance(model):
         tag = f'{model}_{d}{r}_{a:03d}'
         done = os.path.join(SHARED, tag + '.done')
         if not os.path.exists(done):
-            buf = get(f'{MF}/{iso}/{name(a, b)}', tries=3)
+            try: buf = get(f'{MF}/{iso}/{name(a, b)}', tries=3)
+            except Exception:
+                if not arpege_api_group(model, d, r, a, b, want): raise   # 8 Dec 2026: Meteo-France's API when the open bucket lacks the run
+                open(done, 'w').write('api'); print(model, f'{a}-{b} (api)', end=' | ', flush=True); continue
             with tempfile.NamedTemporaryFile(suffix='.grib2') as tf:
                 tf.write(buf); tf.flush()
                 with open(tf.name, 'rb') as fh:

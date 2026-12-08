@@ -48,12 +48,20 @@ def recent(n=6, now=None):
     t = (now or time.time()) - 3600; t -= t % (6 * 3600)   # no run is out within an hour of its run time
     return [time.strftime('%Y%m%d%H', time.gmtime(t - 6 * 3600 * i)) for i in range(n)]
 
+def _api(src, need_h):
+    """8 Dec 2026 (FORECASTS window): AROME and ARPEGE runs that Meteo-France's API holds (mf_api.py, listed by the shared job)."""
+    if src not in ('arome', 'arpege'): return []
+    try:
+        import mf_api; return mf_api.landed(src, min(need_h, 48 if src == 'arome' else 102))
+    except Exception: return []
+
 def newest(src, need_h, n=6, skip=lambda c: False):
-    if url(src, '20260101', '00', need_h) is None: return None
+    api = _api(src, need_h)
+    if url(src, '20260101', '00', need_h) is None: return sorted(set(api), reverse=True) or None
     runs = [c for c in recent(n) if not skip(c)]
     with ThreadPoolExecutor(len(runs) or 1) as ex: got = list(ex.map(lambda c: _there(url(src, c[:8], c[8:], need_h)), runs))
-    if all(g is None for g in got): return None   # the server could not be asked: fall back to the fixed wait
-    return [c for c, g in zip(runs, got) if g]
+    if all(g is None for g in got) and not api: return None   # the server could not be asked: fall back to the fixed wait
+    return sorted({c for c, g in zip(runs, got) if g} | {c for c in api if c in runs or not runs}, reverse=True)
 
 if __name__ == '__main__':
     import sys
