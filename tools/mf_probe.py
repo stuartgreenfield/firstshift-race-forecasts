@@ -4,7 +4,8 @@ runs the API holds for 10 m wind, and fetches one hour of U and V over a small S
 Never prints the Application ID or the token."""
 import base64, json, os, re, sys, time, urllib.parse, urllib.request
 
-APP = os.environ.get('MF_APPLICATION_ID', '').strip()
+APP = os.environ.get('MF_APPLICATION_ID', '').strip().strip('"\'').strip()
+if APP.lower().startswith('basic '): APP = APP[6:].strip()   # if the whole header was pasted
 TOKEN_URL = 'https://portail-api.meteofrance.fr/token'
 BASE = 'https://public-api.meteofrance.fr/public'
 MODELS = {
@@ -15,8 +16,16 @@ IND = {'u': 'U_COMPONENT_OF_WIND__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND', 'v': 'V_C
 
 def token():
     if not APP: sys.exit('MF_APPLICATION_ID is not set in this run')
-    req = urllib.request.Request(TOKEN_URL, data=b'grant_type=client_credentials', headers={'Authorization': 'Basic ' + APP})
-    with urllib.request.urlopen(req, timeout=30) as r: j = json.load(r)
+    print('secret: present,', len(APP), 'characters, base64 shape:', bool(re.fullmatch(r'[A-Za-z0-9+/=]+', APP)), flush=True)
+    req = urllib.request.Request(TOKEN_URL, data=b'grant_type=client_credentials', headers={'Authorization': 'Basic ' + APP,
+          'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r: st, ct, b = r.status, r.headers.get('content-type'), r.read()
+    except urllib.error.HTTPError as e: st, ct, b = e.code, e.headers.get('content-type'), e.read()
+    try: j = json.loads(b)
+    except Exception: j = None
+    if not j or 'access_token' not in j:
+        print('token: refused, HTTP', st, ct, (b[:200] if not (j and 'access_token' in j) else b'')); sys.exit(1)
     print('token: ok, lasts', j.get('expires_in'), 's', flush=True)
     return j['access_token']
 
