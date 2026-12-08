@@ -22,7 +22,7 @@ def token():
             pl = json.loads(base64.urlsafe_b64decode(APP.split('.')[1] + '=' * (-len(APP.split('.')[1]) % 4)))
             print('secret: a JWT; expires', time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(pl.get('exp', 0))), '; type fields:', sorted(k for k in pl if k in ('keytype', 'tokenType', 'token_type', 'scope', 'sub', 'aut')), flush=True)
         except Exception as e: print('secret: JWT shape but payload unreadable', e, flush=True)
-        HDR['apikey'] = APP; return None
+        return APP   # a one-hour OAuth token works as Bearer until it expires (test only)
     print('secret: present,', len(APP), 'characters, base64 shape:', bool(re.fullmatch(r'[A-Za-z0-9+/=]+', APP)), flush=True)
     req = urllib.request.Request(TOKEN_URL, data=b'grant_type=client_credentials', headers={'Authorization': 'Basic ' + APP,
           'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'})
