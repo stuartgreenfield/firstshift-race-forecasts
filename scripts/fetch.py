@@ -230,8 +230,8 @@ def mf_box(model, run):
     """AREA cut to the model's own domain (from the API's description of the run), so Meteo-France is asked only for what it has."""
     import mf_api
     b = dict(AREA); e = mf_api.envelope(model, run)
-    if e and len(e) == 4:
-        la_s, lo_w, la_n, lo_e = e if abs(e[0]) <= 90 and abs(e[2]) <= 90 else (e[1], e[0], e[3], e[2])
+    if e and len(e) in (4, 6):   # Meteo-France gives long, lat (, height) for each corner: AROME [-12, 37.5, 10, 16, 55.4, 100] (test of 8 Dec)
+        k = len(e) // 2; lo_w, la_s, lo_e, la_n = e[0], e[1], e[k], e[k + 1]
         c = dict(s=max(b['s'], la_s), n=min(b['n'], la_n), w=max(b['w'], lo_w), e=min(b['e'], lo_e))
         if c['s'] < c['n'] and c['w'] < c['e']: return c
     return b
