@@ -45,7 +45,7 @@ def get(tok, path, params, binary=False):
         except urllib.error.HTTPError as e:
             body = e.read()[:300]
             print('  HTTP', e.code, body, flush=True)
-            if e.code in (429, 500, 502, 503) and i < 3: time.sleep(5 * (i + 1)); continue
+            if e.code in (429, 500, 502, 503, 504) and i < 3: time.sleep(5 * (i + 1)); continue
             raise
         except urllib.error.URLError as e:
             print('  connection:', e.reason, flush=True)
