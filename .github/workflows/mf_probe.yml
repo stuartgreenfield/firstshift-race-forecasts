@@ -1,0 +1,25 @@
+name: Meteo-France API probe
+
+# FORECASTS window, 8 Dec 2026 (Stuart 11:33 "B: second source"): read-only test of Meteo-France's API with the secret MF_APPLICATION_ID.
+# Runs only on pushes to the test branch mf-api; publishes nothing and copies nothing.
+on:
+  push:
+    branches: [mf-api]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eccodes eccodeslib
+      - name: Token, newest runs and one hour of 10 m wind from AROME and ARPEGE
+        env:
+          MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
+        run: python3 tools/mf_probe.py
