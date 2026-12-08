@@ -161,7 +161,7 @@ jobs:
           git config user.email "forecasts@users.noreply.github.com"
           git add -A && git commit -q -m "Race forecasts $(date -u +%Y-%m-%dT%H:%MZ)"
           if [ "${{ inputs.dry_run }}" = "true" ]; then echo "dry run: not published"; exit 0; fi
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:site
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:${{ github.ref_name == 'main' && 'site' || format('site-{0}', github.ref_name) }}   # 8 Dec 2026: a test branch publishes to its own site-<branch>, never to the site live and test copy from
       - uses: actions/upload-artifact@v4
         with:
           name: site-data
@@ -271,7 +271,7 @@ jobs:
           git config user.name "FirstShift Race forecasts"
           git config user.email "forecasts@users.noreply.github.com"
           git add -A && git commit -q -m "Race forecasts and pre-routes $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:site
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site:${{ github.ref_name == 'main' && 'site' || format('site-{0}', github.ref_name) }}   # 8 Dec 2026: a test branch publishes to its own site-<branch>, never to the site live and test copy from
 
   # "A plus" (Stuart 30 Nov 2026 11:38): after publishing, Race's own test and live sites take the new forecasts straight away, with the
   # same Race code kept (tools/race_refresh.sh in firstshift-race, the step the hourly Claude task did). Needs the secret RACE_PUSH_TOKEN
@@ -282,7 +282,7 @@ jobs:
   # On unless the repository variable RACE_FIRST is "off". Copy only (input copy_only) runs this job alone.
   race-first:
     needs: [publish]
-    if: always() && inputs.dry_run != true && (inputs.copy_only == true || (needs.publish.result == 'success' && vars.RACE_FIRST != 'off'))
+    if: always() && inputs.dry_run != true && github.ref_name == 'main' && (inputs.copy_only == true || (needs.publish.result == 'success' && vars.RACE_FIRST != 'off'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -320,7 +320,7 @@ jobs:
 
   race:
     needs: [collect, race-first]
-    if: always() && needs.collect.result == 'success' && inputs.dry_run != true
+    if: always() && needs.collect.result == 'success' && inputs.dry_run != true && github.ref_name == 'main'   # 8 Dec 2026: only main copies into Race
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
