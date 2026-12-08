@@ -22,4 +22,4 @@ jobs:
       - name: Token, newest runs and one hour of 10 m wind from AROME and ARPEGE
         env:
           MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
-        run: python3 tools/ukv_probe.py
+        run: python3 tools/cm_probe.py

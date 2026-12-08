@@ -28,6 +28,13 @@ MO = 'https://met-office-atmospheric-model-data.s3-eu-west-2.amazonaws.com'
 # 8 Dec 2026 (Stuart 14:21 "as fast as we possibly can"): UKV and the Met Office global model watched too; they waited for the planned collections
 LAST['ukv'] = lambda d, r: f'{MO}/uk-deterministic-2km/{d}T{r}00Z/{mo_vt(d, r, 54)}-PT0054H00M-wind_speed_at_10m.nc'
 LAST['mog'] = lambda d, r: f'{MO}/global-deterministic-10km/{d}T{r}00Z/{mo_vt(d, r, 54)}-PT0054H00M-wind_speed_at_10m.nc'
+CM = 'https://s3.waw3-1.cloudferro.com'   # the same stores fetch.py reads (SOURCES, GLOCUR)
+CMEMS = {
+  'nwscur': f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_PHY_004_013/cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i_202511/timeChunked.zarr',
+  'ibicur': f'{CM}/mdl-arco-time-032/arco/IBI_ANALYSISFORECAST_PHY_005_001/cmems_mod_ibi_phy_anfc_0.027deg-2D_PT1H-m_202411/timeChunked.zarr',
+  'nwswav': f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_WAV_004_014/cmems_mod_nws_wav_anfc_1.5km_PT1H-i_202511/timeChunked.zarr',
+  'glocur': f'{CM}/mdl-arco-geo-015/arco/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/geoChunked.zarr',
+}
 PLANNED = [(1, 45), (4, 45), (7, 45), (13, 45), (19, 45)]
 def decide(event, status, now=None):
     now = now or time.time()
@@ -48,6 +55,17 @@ def decide(event, status, now=None):
             if have.get(src) and run <= have[src]: break
             uu = u(d, r)
             if head(uu) or (src == 'gfs' and head(uu.replace('https://noaa-gfs-bdp-pds.s3.amazonaws.com', 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod'))): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break
+    # 8 Dec 2026 (Stuart 14:21 "as fast as we possibly can"): Copernicus seas and currents are rolling stores updated about once a day; a
+    # store changed since our last collection of it (its .zmetadata Last-Modified) starts a collection instead of waiting for a planned one
+    recv = {k: v for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
+    for src, u in CMEMS.items():
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u + '/.zmetadata', method='HEAD', headers={'User-Agent': 'FirstShift-Race-forecasts'}), timeout=15) as r:
+                lm = r.headers.get('Last-Modified')
+            t = time.mktime(time.strptime(lm, '%a, %d %b %Y %H:%M:%S GMT')) - time.timezone if lm else None
+            at = recv.get(src, {}).get('at')
+            if t and at and t > at + 300: newer.append(f'{src} updated {lm[5:22]} (collected {time.strftime("%d %b %H:%M", time.gmtime(at))})')
+        except Exception as e: print('copernicus check', src, str(e)[:80])
     try:   # 8 Dec 2026 (FORECASTS window): AROME and ARPEGE runs on Meteo-France's API count as out too (mf_api.py; needs the secret)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import mf_api
         if mf_api.available():
