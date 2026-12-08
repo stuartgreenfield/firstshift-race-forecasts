@@ -346,6 +346,16 @@ def meteofrance(model):
 
 
 # ---------- Met Office NetCDF on AWS ----------
+PC_BLOB = 'https://ukmoeuwest.blob.core.windows.net/deterministic'   # 8 Dec 2026: the Met Office's copy on Microsoft's Planetary Computer, same files
+PC_PATH = {'uk-deterministic-2km': 'uk/near-surface', 'global-deterministic-10km': 'global/near-surface'}
+_PC_TOKEN = {}
+def pc_get(model, path):
+    """One Met Office file from the Planetary Computer copy (a free second source; about 1.5 to 3 h later than Amazon, test of 8 Dec 2026)."""
+    if not _PC_TOKEN.get('t') or _PC_TOKEN['exp'] < time.time():
+        j = json.loads(urllib.request.urlopen('https://planetarycomputer.microsoft.com/api/sas/v1/token/ukmoeuwest/deterministic', timeout=30).read())
+        _PC_TOKEN.update(t=j['token'], exp=time.time() + 1800)
+    return get(f"{PC_BLOB}/{PC_PATH[model]}/{path}?{_PC_TOKEN['t']}", tries=3)
+
 def metoffice(model):
     import netCDF4
     d, r = RUN; base = 'https://met-office-atmospheric-model-data.s3-eu-west-2.amazonaws.com'
@@ -355,7 +365,12 @@ def metoffice(model):
         vt = (np.datetime64(f'{d[:4]}-{d[4:6]}-{d[6:]}T{r}:00') + np.timedelta64(hh, 'h')).astype(str).replace('-', '').replace(':', '')[:11] + '00Z'
         def one(var):
             def f():
-                b = get(f'{base}/{model}/{d}T{r}00Z/{vt}-PT{hh:04d}H00M-{var}.nc')
+                path = f'{d}T{r}00Z/{vt}-PT{hh:04d}H00M-{var}.nc'
+                try:
+                    if os.environ.get('FS_MO_PC_FIRST'): raise RuntimeError('test: Planetary Computer first')
+                    b = get(f'{base}/{model}/{path}')
+                except Exception:
+                    b = pc_get(model, path); STATS['mirror'] += 1   # 8 Dec 2026: the Planetary Computer copy when Amazon lacks the file
                 nc = netCDF4.Dataset('x', memory=b)
                 v = [k for k in nc.variables if nc.variables[k].ndim == 2][0]
                 a = np.array(nc.variables[v][:], 'f4')
