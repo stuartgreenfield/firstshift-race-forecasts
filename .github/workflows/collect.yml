@@ -210,7 +210,9 @@ jobs:
         run: |
           npm i --no-save playwright@1.47.2
           npx playwright install chromium || true
-          npx playwright install-deps chromium || echo 'system packages not refreshed; using what the runner has'
+          # 8 Dec 2026: the system packages step waited on a slow package mirror (48 kB/s, 10 minutes, the step's limit) while the browser
+          # itself downloads in 4 s and the runner already has what it needs (the pre-routes ran fine after the cut). At most 90 s now.
+          timeout 90 npx playwright install-deps chromium || echo 'system packages not refreshed in 90 s; using what the runner has'
       - name: Pre-route ${{ matrix.args }}
         continue-on-error: true
         timeout-minutes: ${{ matrix.limit }}
