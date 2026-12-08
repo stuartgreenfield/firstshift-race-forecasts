@@ -1,0 +1,56 @@
+== ghost then start
+ghost: run 1 queued 30 min with no job, ignored: cancel 409, force-cancel 409, delete 409
+started a run (clock=true); the gate decides whether it collects
+fresh: published forecasts built 2026-12-08T07:20Z, 1.0 h ago
+live: up to date (2026-12-08T07:20Z)
+test: up to date (2026-12-08T07:20Z)
+   calls: POST /actions/runs/1/cancel | POST /actions/runs/1/force-cancel | DELETE /actions/runs/1 | POST /actions/workflows/collect.yml/dispatches
+== queued 10 min not ghost
+a run is going or began at 2026-12-08T08:10:40.683Z (queued, 1): nothing to start
+fresh: published forecasts built 2026-12-08T07:20Z, 1.0 h ago
+live: up to date (2026-12-08T07:20Z)
+test: up to date (2026-12-08T07:20Z)
+   calls: 
+== queued 30 min with jobs
+a run is going or began at 2026-12-08T07:50:40.683Z (queued, 1): nothing to start
+fresh: published forecasts built 2026-12-08T07:20Z, 1.0 h ago
+live: up to date (2026-12-08T07:20Z)
+test: up to date (2026-12-08T07:20Z)
+   calls: 
+== stuck 110 min
+stuck: run 3 going 110 min, ignored: cancel 202
+started a run (clock=true); the gate decides whether it collects
+fresh: published forecasts built 2026-12-08T07:20Z, 1.0 h ago
+live: up to date (2026-12-08T07:20Z)
+test: up to date (2026-12-08T07:20Z)
+   calls: POST /actions/runs/3/cancel | POST /actions/workflows/collect.yml/dispatches
+== nothing, off quarter
+no run going; next start at the quarter-hour tick
+fresh: published forecasts built 2026-12-08T07:20Z, 1.0 h ago
+live: up to date (2026-12-08T07:20Z)
+test: up to date (2026-12-08T07:20Z)
+   calls: 
+== behind 100 min
+no run going; next start at the quarter-hour tick
+fresh: published forecasts built 2026-12-08T06:40Z, 1.7 h ago
+test: up to date (2026-12-08T06:40Z)
+Race behind: live has 2026-12-08T01:40Z (published 2026-12-08T06:40Z, 101 min ago): started a copy only run
+   calls: POST /actions/workflows/collect.yml/dispatches
+== behind 182 min alarm
+no run going; next start at the quarter-hour tick
+fresh: published forecasts built 2026-12-08T05:18Z, 3.0 h ago
+Race behind: live has 2026-12-08T01:40Z, test has 2026-12-08T01:40Z (published 2026-12-08T05:18Z, 183 min ago): started a copy only run
+Race still behind after 3 h (alert sent)
+   calls: POST /actions/workflows/collect.yml/dispatches | POST https://ntfy.sh/t
+== stale 7h01
+no run going; next start at the quarter-hour tick
+stale, alert due: published forecasts built 2026-12-08T01:19Z, 7.0 h ago (alert sent)
+live: up to date (2026-12-08T01:19Z)
+test: up to date (2026-12-08T01:19Z)
+   calls: POST https://ntfy.sh/t
+== stale 7h30 no repeat
+no run going; next start at the quarter-hour tick
+stale, already told: published forecasts built 2026-12-08T00:50Z, 7.5 h ago
+live: up to date (2026-12-08T00:50Z)
+test: up to date (2026-12-08T00:50Z)
+   calls: 
