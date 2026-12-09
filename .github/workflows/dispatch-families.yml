@@ -1,0 +1,41 @@
+name: Race forecast families dispatcher
+
+# Stage 2 (Stuart 9 Dec 2026 09:44; FORECAST-STAGE2-PLAN-2026-12-09.md): runs every family's gate (tools/gate.py decide_family) in one
+# short pass and starts "Race forecasts by family" only for the families with something new.
+# During the test (branch stage2) it keeps itself going (loop_minutes: a pass every 5 minutes, then it starts itself again), so the live
+# Cloudflare clock is not touched. At the switch, on Stuart's go, the Cloudflare clock starts it every 5 minutes for one pass instead.
+run-name: families dispatcher${{ inputs.loop_minutes != '0' && format(' ({0} min)', inputs.loop_minutes) || '' }}${{ inputs.dry_run && ' (dry run)' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      loop_minutes:
+        description: '0: one pass. More: a pass every 5 minutes for this long, then start again (the test)'
+        type: string
+        default: '0'
+      dry_run:
+        description: 'Decide only, start nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: race-dispatch-${{ github.ref_name }}${{ inputs.dry_run && '-dry' || '' }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gates of every family; start the families with something new
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
+          SITE_OUT: ${{ vars.FAMILIES_SITE || 'site-v2' }}
+          LOOP_MINUTES: ${{ inputs.loop_minutes }}
+          DRY: ${{ inputs.dry_run && '1' || '' }}
+        run: python3 tools/dispatch.py
