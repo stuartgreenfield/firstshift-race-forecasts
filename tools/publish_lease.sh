@@ -25,7 +25,7 @@ for TRY in 1 2 3 4 5 6 7 8; do
   printf '# FirstShift Race forecasts\nForecast data only, written by the Race forecasts workflows of this repository. Published %s.\n' "$(date -u +%Y-%m-%dT%H:%MZ)" > pk/README.md
   git -C pk add -A
   git -C pk commit -q -m "Race forecasts: ${FAM:-pre-routes} $(date -u +%Y-%m-%dT%H:%MZ)"
-  if [ "${DRY_RUN:-false}" = true ]; then echo "dry run: not published"; git -C pk diff --stat "$OLD" HEAD | tail -3; exit 0; fi
+  if [ "${DRY_RUN:-false}" = true ]; then echo "dry run: not published"; git -C pk diff --stat=200 "$OLD" HEAD | grep -vE "/pack/($(echo "${MODELS:-x}" | tr ' ' '|'))[0-9]*-(full|lite)\.wasm" ; exit 0; fi
   if git -C pk -c push.negotiate=true push -q --force-with-lease="refs/heads/$B:$OLD" origin "pub:refs/heads/$B"; then
     echo "published to $B ($(git -C pk rev-parse --short HEAD), was ${OLD:0:7})"; exit 0
   fi

@@ -74,6 +74,8 @@ def do_family(pub, new, fam):
         if not ids:
             print(f'{a}: no {fam} layer here; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
+        if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
+            del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'keep_old_layers.py'), pub, new], env=dict(os.environ, FS_ONLY=','.join(models + (['overview'] if fam == 'ecmwf' else []))))
     if r.returncode: print('keep_old_layers failed: nothing published'); sys.exit(1)
     for a in use:
