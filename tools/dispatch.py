@@ -52,7 +52,7 @@ def record(old, new):
         f = api(f'/contents/compare.json?ref={LOG_BRANCH}'); sha = f['sha']; log = json.loads(base64.b64decode(f['content']))
     except urllib.error.HTTPError as e:
         if e.code != 404: print('compare log not read:', e); return
-        sha = None; log = {}
+        sha = None; log = {'started': int(time.time())}   # runs already published on both when the log began are not compared
         try:   # first time: the log branch, from this branch's commit
             ref = api(f'/git/ref/heads/{REF}')['object']['sha']; api('/git/refs', 'POST', {'ref': f'refs/heads/{LOG_BRANCH}', 'sha': ref})
         except urllib.error.HTTPError as e2:
