@@ -38,7 +38,7 @@ def busy_families():
         try:
             for r in api(f'/actions/workflows/collect-family.yml/runs?branch={REF}&status={st}&per_page=50').get('workflow_runs', []):
                 t = (r.get('display_title') or '').split()
-                if len(t) >= 2 and t[0] == 'family': out.add(t[1])
+                if len(t) >= 2 and t[0] == 'family' and 'dry' not in t[2:3] and '(dry' not in t: out.add(t[1])   # a dry run publishes nothing: it does not hold a family back
         except Exception as e: print('runs list failed', st, str(e)[:120])
     return out
 
