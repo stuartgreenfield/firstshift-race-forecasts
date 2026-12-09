@@ -7,8 +7,8 @@ print('password present:', bool(pw), 'user', user, flush=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gate
 DS = {'nwscur': 'cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i', 'ibicur': 'cmems_mod_ibi_phy_anfc_0.027deg-2D_PT1H-m',
       'nwswav': 'cmems_mod_nws_wav_anfc_1.5km_PT1H-i', 'glocur': 'cmems_mod_glo_phy_anfc_merged-uv_PT1H-i'}
-for k, ds in DS.items():
-    for u in (user, user.lower(), user.capitalize()):
+for k, ds in list(DS.items())[:1]:   # login test on one product
+    for u in (user, 'stuart@greenfield.co.uk', 'sgreenfield', 'stuartgreenfield'):
         try:
             r = cm.get(dataset_id=ds, filter='*2026120[89]*', dry_run=True, username=u, password=pw, disable_progress_bar=True)
             fs = sorted(r.files, key=lambda f: str(f.last_modified_datetime))
