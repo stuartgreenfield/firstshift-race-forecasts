@@ -1,8 +1,8 @@
 """Stage 2 (Stuart 9 Dec 2026 09:44 "let's get stage 2 done today"; FORECAST-STAGE2-PLAN-2026-12-09.md in his Records): each model family
 is collected on its own, so a slow or failing model holds up only its own family. This file is the one list of families and their models.
 
-Heavy families (ECMWF, Meteo-France) download once in a shared step and cut each area in its own job, as the old job does. Light families
-(one or two models, fetched per area) build all nine areas side by side in ONE job, so seven families running at once do not crowd out the
+Heavy families (ECMWF, Meteo-France) download once in a shared step and cut each area in its own job, as the old job does; the Met Office
+family has one job per area too (no shared step). Light families (fetched per area, quick) build all nine areas side by side in ONE job, so seven families running at once do not crowd out the
 old job's jobs on GitHub (an account runs a limited number of jobs at once).
 
 Usage on GitHub: python3 tools/families.py plan <family>   writes models, only, heavy, areas (JSON matrix) and limit to $GITHUB_OUTPUT."""
@@ -17,7 +17,8 @@ FAMILIES = {
     'copernicus':  ['nwscur', 'ibicur', 'nwswav', 'glocur'],
     'mars':        ['mars'],
 }
-HEAVY = {'ecmwf', 'meteofrance'}
+HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area
+PER_AREA = HEAVY | {'metoffice'}   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec)
 LIMIT = {'ecmwf': 30}   # minutes for each area job (heavy) or the one build job (light), after the shared download (30 at most): ECMWF
 # about 45 to 60 in all (the plan's 45; the area jobs only cut the shared download, 8 to 15 minutes on 9 Dec), every other family 25
 LIGHT_LIMIT = 25
@@ -35,7 +36,7 @@ if __name__ == '__main__':
         if f not in FAMILIES: sys.exit(f'unknown family {f!r}: one of {", ".join(FAMILIES)}')
         heavy = f in HEAVY
         out = dict(models=' '.join(FAMILIES[f]), only=','.join(FAMILIES[f]), heavy='1' if heavy else '0',
-                   areas=json.dumps(AREAS if heavy else ['all']), limit=str(LIMIT.get(f, LIGHT_LIMIT)))
+                   areas=json.dumps(AREAS if f in PER_AREA else ['all']), limit=str(LIMIT.get(f, LIGHT_LIMIT)))
         lines = ''.join(f'{k}={v}\n' for k, v in out.items()); print(lines, end='')
         if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write(lines)
     else:
