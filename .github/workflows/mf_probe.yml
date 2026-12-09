@@ -18,8 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy copernicusmarine
       - name: Token, newest runs and one hour of 10 m wind from AROME and ARPEGE
         env:
           MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
-        run: python3 tools/pc_probe.py
+          COPERNICUSMARINE_SERVICE_USERNAME: firstshift
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+        run: python3 tools/cmems_probe.py
