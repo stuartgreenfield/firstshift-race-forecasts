@@ -83,6 +83,18 @@ def _family_last(fam, models, status):
     if f.get('published'): return float(f['published'])
     ats = [float(v.get('at') or 0) for k, v in (status.get('received') or {}).items() if k in models and isinstance(v, dict)]
     return max(ats) if ats else 0.0
+REGIONAL = {'ukv', 'ukvl', 'ukvh', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mars'}   # as build.py
+def area_needs():
+    """{area: (hours of forecast it needs, in European waters)}, as build.py works them out; areas switched off left out."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); out = {}
+    try: onoff = json.load(open(os.path.join(root, 'config', 'areas.json')))
+    except Exception: onoff = {}
+    for a in sorted(os.listdir(os.path.join(root, 'static'))):
+        try: st = json.load(open(os.path.join(root, 'static', a, 'static.json')))
+        except Exception: continue
+        if onoff.get(a) == 'off': continue
+        b = st['box']; out[a] = (int(st['course'].get('hours', 48)) + 6, b['s'] > 30 and b['w'] > -40 and b['e'] < 45)
+    return out
 def decide_family(fam, models, status, now=None):
     now = now or time.time()
     if not status: return True, 'nothing published yet'
@@ -97,8 +109,29 @@ def decide_family(fam, models, status, now=None):
         if 0 <= now - p < 30 * 60 and last < p and (fam in ('mars', 'copernicus') or now - last > 5 * 3600):
             return True, f'planned collection {h:02d}:{m:02d} UTC (safety net)'
     newer = []
+    # 9 Dec 2026: by each area's own forecast length (a short race needs GFS to 54 h, a long one to 240 h), with the run each area last
+    # published ('area_runs', written by the packer), so a run complete only for the short races does not restart the family every
+    # 10 minutes for the long ones. Where the server cannot be asked, the old test below (the late file of LAST) is used.
+    asked = set()
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import landed
+        need = area_needs()
+        ar = status.get('area_runs') or {}
+        for src in [m for m in models if m in LAST]:
+            groups = {}
+            for area, (hrs, europe) in need.items():
+                if src in REGIONAL and not europe: continue
+                run = str((ar.get(area) or {}).get(src) or have.get(src) or '')
+                groups.setdefault(hrs, []).append(run)
+            for hrs, runs in sorted(groups.items()):
+                skip = (lambda c: c[-2:] in ('06', '18')) if (src == 'ens' and hrs > 100) else (lambda c: False)
+                got = landed.newest(src, hrs, skip=skip)
+                if got is None: continue
+                asked.add(src)
+                if got and got[0] > min(runs): newer.append(f'{src} {got[0]} to {hrs} h (published {min(runs) or "none"})'); break
+    except Exception as e: print('per-area landed check failed:', str(e)[:160]); asked = set()
     for src, u in LAST.items():
-        if src not in models: continue
+        if src not in models or src in asked: continue
         st = 3 if src in ('arome', 'ukv') else 6
         for k in range(4 * 6 // st):
             d, r = cyc(k * st, st); run = d + r

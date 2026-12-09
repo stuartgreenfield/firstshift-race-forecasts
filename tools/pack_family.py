@@ -37,6 +37,12 @@ def merge_status(pub, parts, fam=None, models=()):
     except Exception as e: print('arrivals not updated:', e)
     now = int(time.time()); stamp = time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime(now))
     out = dict(prev, built=stamp, forecasts_built=stamp, sources=src, received=rec, arrivals=arr)
+    ar = dict(prev.get('area_runs') or {})   # stage 2: the run of each model in each area's published pack (the family gate reads it)
+    for f in parts:
+        area = os.path.basename(f)[len('status-'):-len('.json')]
+        r = (load(f, {}) or {}).get('received') or {}
+        if r: ar[area] = dict(ar.get(area) or {}, **{m: v.get('run') for m, v in r.items() if isinstance(v, dict)})
+    out['area_runs'] = ar
     if fam:
         fa = dict(prev.get('families') or {}); fa[fam] = dict(published=now, runs={m: rec[m].get('run') for m in models if isinstance(rec.get(m), dict)})
         out['families'] = fa
@@ -73,6 +79,10 @@ def do_family(pub, new, fam):
         ids = [l['id'] for l in j.get('layers', []) if l.get('kind') in KINDS]
         if not ids:
             print(f'{a}: no {fam} layer here; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
+        old = load(os.path.join(pub, a, 'pack', 'pack.json'), {}) or {}
+        ot = {l['id']: l.get('run_t0') for l in old.get('layers', [])}
+        if all(ot.get(l['id']) == l.get('run_t0') for l in j.get('layers', []) if l.get('kind') in KINDS):
+            print(f'{a}: {fam} runs the same as published; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
             del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept
