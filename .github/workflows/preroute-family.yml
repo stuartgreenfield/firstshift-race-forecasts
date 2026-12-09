@@ -1,0 +1,134 @@
+name: Race pre-routes by family
+
+# Stage 2 (Stuart 9 Dec 2026 09:44; FORECAST-STAGE2-PLAN-2026-12-09.md): the pre-routes in their own workflow, started after each family
+# publish. One runs at a time; GitHub keeps only the NEWEST one waiting (a newer publish replaces a waiting one), so they always route the
+# newest forecasts. Only the pages whose published pre-routes no longer match their pack are routed again. Routes go onto a page only if
+# that page's pack has not changed meanwhile (never routes on an older forecast, rule of 21 Nov).
+run-name: pre-routes (${{ inputs.why }})
+on:
+  workflow_dispatch:
+    inputs:
+      why:
+        type: string
+        default: 'by hand'
+      dry_run:
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: race-preroute-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site-v2' }}
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The forecasts as published now
+        run: |
+          git fetch -q --depth=1 origin "+refs/heads/$SITE_OUT:refs/remotes/origin/$SITE_OUT"
+          mkdir -p site && git archive "origin/$SITE_OUT" | tar -x -C site
+      - id: m
+        name: Which pages need routing again
+        run: |
+          python3 - <<'EOF'
+          import json, os, subprocess
+          ALL = [
+            dict(name='channel-area', args='channel-area', limit=30), dict(name='northsea-area', args='northsea-area', limit=35),
+            dict(name='irishsea-area', args='irishsea-area', limit=20), dict(name='biscay-area', args='biscay-area', limit=30),
+            dict(name='celtic-area', args='celtic-area', limit=35), dict(name='fastnet-1', args='fastnet@0-1', limit=35),
+            dict(name='fastnet-2', args='fastnet@2-3', limit=40), dict(name='fastnet-3', args='fastnet@4-5', limit=40),
+            dict(name='cervantes', args='cervantes', limit=30), dict(name='myth', args='channel-area:myth', limit=30),
+            dict(name='morgan', args='channel-area:morgan', limit=30), dict(name='dinard', args='channel-area:dinard', limit=30),
+            dict(name='cherbourg', args='channel-area:cherbourg', limit=30), dict(name='northsea', args='northsea-area:northsea', limit=30)]
+          page = lambda a: a.split('@')[0].split(':')[0]
+          pages = sorted({page(x['args']) for x in ALL})
+          stale = subprocess.run(['python3', 'tools/pack_family.py', 'stale', 'site'] + pages, capture_output=True, text=True).stdout.split()
+          inc = [x for x in ALL if page(x['args']) in stale]
+          print('pages to route again:', ', '.join(stale) or 'none')
+          open(os.environ['GITHUB_OUTPUT'], 'a').write('matrix=' + (json.dumps(dict(include=inc)) if inc else '') + '\n')
+          EOF
+      - name: Hide the layers the router page does not know (as the old job, 8 Dec 2026)
+        run: |
+          python3 - <<'EOF'
+          import glob, json
+          for p in glob.glob('site/*/pack/pack.json'):
+              j = json.load(open(p)); n = len(j.get('layers', []))
+              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh')]
+              if len(j['layers']) != n: json.dump(j, open(p, 'w')); print(p, 'hid', n - len(j['layers']), 'layers')
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: steps.m.outputs.matrix != ''
+        with:
+          name: site-data
+          path: site
+          retention-days: 1
+          compression-level: 0
+
+  preroute:
+    needs: prep
+    if: needs.prep.outputs.matrix != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The router page to pre-route with (Route's public one)
+        run: bash tools/route_app.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-data
+          path: site
+      - name: Install the browser
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright@1.47.2
+          npx playwright install chromium || true
+          timeout 90 npx playwright install-deps chromium || echo 'system packages not refreshed in 90 s; using what the runner has'
+      - name: Pre-route ${{ matrix.args }}
+        continue-on-error: true
+        timeout-minutes: ${{ matrix.limit }}
+        run: PRE_HOURS=6 PRE_HOURS_RACE=3 node scripts/preroute.js site ${{ matrix.args }}
+      - name: Hand over the starts routed (also after the time limit)
+        if: always()
+        run: |
+          mkdir -p out; for d in site/*/pre; do [ -f "$d/routes.json" ] && { n=$(basename "$(dirname "$d")"); mkdir -p "out/$n"; cp -r "$d" "out/$n/"; echo "$n: $(ls "$d" | grep -c '^s.*\.json$') start files"; }; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pre-${{ matrix.name }}
+          path: out
+          retention-days: 1
+          if-no-files-found: ignore
+
+  merge:
+    needs: preroute
+    if: always() && needs.preroute.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pre-*
+          path: pre
+      - name: Put the pre-routes onto ${{ env.SITE_OUT }} (only where the pack is still the one routed)
+        env:
+          GH_PUSH: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          mkdir -p pre
+          bash tools/publish_lease.sh "$SITE_OUT" pre pre

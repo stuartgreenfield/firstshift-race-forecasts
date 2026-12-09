@@ -75,6 +75,57 @@ def decide(event, status, now=None):
     except Exception as e: print('mf api check failed:', str(e)[:160])
     if newer: return True, 'newer runs out: ' + ', '.join(newer)
     return False, 'nothing newer than published (' + ', '.join(f'{k} {have.get(k, "none")}' for k in LAST) + ')'
+# Stage 2 (Stuart 9 Dec 2026 09:44, FORECAST-STAGE2-PLAN-2026-12-09.md): the same tests for ONE model family, against the status of the
+# branch that family publishes to. decide() above is unchanged: the old job keeps using it until the switch.
+def _family_last(fam, models, status):
+    """When this family last published (stage 2 status 'families'), else the newest 'at' of its models."""
+    f = (status.get('families') or {}).get(fam) or {}
+    if f.get('published'): return float(f['published'])
+    ats = [float(v.get('at') or 0) for k, v in (status.get('received') or {}).items() if k in models and isinstance(v, dict)]
+    return max(ats) if ats else 0.0
+def decide_family(fam, models, status, now=None):
+    now = now or time.time()
+    if not status: return True, 'nothing published yet'
+    last = _family_last(fam, models, status)
+    if last and now - last < 10 * 60: return False, f'{fam} published {int((now - last) / 60)} min ago'
+    have = {k: str(v.get('run')) for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
+    g = time.gmtime(now); day0 = now - (g.tm_hour * 3600 + g.tm_min * 60 + g.tm_sec)
+    # planned times as a safety net: always for MARS and Copernicus (MARS has no landed check); for the others only when the family has not
+    # published for 5 hours, so a planned time does not start seven collections that find nothing new
+    for h, m in PLANNED:
+        p = day0 + h * 3600 + m * 60
+        if 0 <= now - p < 30 * 60 and last < p and (fam in ('mars', 'copernicus') or now - last > 5 * 3600):
+            return True, f'planned collection {h:02d}:{m:02d} UTC (safety net)'
+    newer = []
+    for src, u in LAST.items():
+        if src not in models: continue
+        st = 3 if src in ('arome', 'ukv') else 6
+        for k in range(4 * 6 // st):
+            d, r = cyc(k * st, st); run = d + r
+            if have.get(src) and run <= have[src]: break
+            uu = u(d, r)
+            if head(uu) or (src == 'gfs' and head(uu.replace('https://noaa-gfs-bdp-pds.s3.amazonaws.com', 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod'))): newer.append(f'{src} {run} (published {have.get(src, "none")})'); break
+    recv = {k: v for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
+    for src, u in CMEMS.items():
+        if src not in models: continue
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u + '/.zmetadata', method='HEAD', headers={'User-Agent': 'FirstShift-Race-forecasts'}), timeout=15) as r:
+                lm = r.headers.get('Last-Modified')
+            t = time.mktime(time.strptime(lm, '%a, %d %b %Y %H:%M:%S GMT')) - time.timezone if lm else None
+            at = recv.get(src, {}).get('at')
+            if t and at and t > at + 300: newer.append(f'{src} updated {lm[5:22]} (collected {time.strftime("%d %b %H:%M", time.gmtime(at))})')
+        except Exception as e: print('copernicus check', src, str(e)[:80])
+    if 'arome' in models or 'arpege' in models:
+        try:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts')); import mf_api
+            if mf_api.available():
+                for m, need in (('arome', 48), ('arpege', 102)):
+                    rr = [x['run'] for x in mf_api.runs(m) if x.get('last_h', 0) >= need]
+                    if rr and (not have.get(m) or rr[0] > have[m]) and not any(n.startswith(m + ' ') for n in newer): newer.append(f'{m} {rr[0]} on the API (published {have.get(m, "none")})')
+        except Exception as e: print('mf api check failed:', str(e)[:160])
+    if newer: return True, 'newer runs out: ' + ', '.join(newer)
+    return False, 'nothing newer (' + ', '.join(f'{k} {have.get(k, "none")}' for k in models if k in have) + ')'
+
 if __name__ == '__main__':
     try:
         with urllib.request.urlopen(f'https://raw.githubusercontent.com/{REPO}/site/status.json?t={int(time.time())}', timeout=20) as r: st = json.load(r)

@@ -58,6 +58,7 @@ def one(src):
 def arome_raw():
     """AROME 0.01 deg (Stuart 24 Nov 08:21): download each hour once and keep only its 10 m wind messages in work/_shared, where every
     area job's fetch.py finds them (aromehd_<run>_h<hour>_10u.grib2) and cuts its own box. Tries the run the areas will try first."""
+    if ONLY and 'arome' not in ONLY: return   # stage 2 (9 Dec 2026): only the Meteo-France family downloads AROME
     t1 = time.time()
     try: got = landed.newest('arome', 51)
     except Exception: got = None
@@ -86,7 +87,7 @@ def arpege_raw():
     else: info['arpege_raw'] = dict(failed=[f"{c}: {((r.stderr or r.stdout) or '')[-200:]}"]); print('arpege not delivered', flush=True)
 
 import mf_api   # 8 Dec 2026: which AROME and ARPEGE runs Meteo-France's API holds, for this job and every area job
-if mf_api.available():
+if mf_api.available() and (not ONLY or 'arome' in ONLY or 'arpege' in ONLY):   # stage 2: only the Meteo-France family asks the API
     try: mf_api.write_runs()
     except Exception as e: print('mf api list failed:', str(e)[:160], flush=True)
 with ThreadPoolExecutor(len(SHARED) + 2) as ex: list(ex.map(lambda f: f(), [lambda s=s: one(s) for s in SHARED] + [arome_raw, arpege_raw]))

@@ -1,0 +1,158 @@
+name: Race forecasts by family
+
+# Stage 2 (Stuart 9 Dec 2026 09:44 "let's get stage 2 done today"; FORECAST-STAGE2-PLAN-2026-12-09.md in his Records). One model family per
+# run, started by the dispatcher (dispatch-families.yml) when that family has something new. Each family has its own concurrency group and
+# time limit, so families run side by side and a slow or stuck one holds up only itself. The packer publishes with a lease, so families
+# publish one after another, never over each other. Built BESIDE the old job (collect.yml), which keeps feeding Race until Stuart's go:
+# until then the families publish to the branch in the repository variable FAMILIES_SITE, 'site-v2' when it is not set, and copy nothing
+# into Race.
+run-name: family ${{ inputs.family }}${{ inputs.dry_run && ' (dry run)' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: 'Model family'
+        type: choice
+        options: [ecmwf, gfs, metoffice, dwd, meteofrance, copernicus, mars]
+      dry_run:
+        description: 'Dry run: build and pack, publish nothing'
+        type: boolean
+        default: false
+      why:
+        description: 'Why it was started (the dispatcher writes the gate reason here)'
+        type: string
+        default: 'by hand'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: race-fam-${{ inputs.family }}-${{ github.ref_name }}${{ inputs.dry_run && '-dry' || '' }}
+  cancel-in-progress: false
+
+env:
+  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site-v2' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      only: ${{ steps.p.outputs.only }}
+      models: ${{ steps.p.outputs.models }}
+      heavy: ${{ steps.p.outputs.heavy }}
+      areas: ${{ steps.p.outputs.areas }}
+      limit: ${{ steps.p.outputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "Started: ${{ inputs.why }}"
+          python3 tools/families.py plan "${{ inputs.family }}"
+
+  shared:
+    needs: plan
+    if: needs.plan.outputs.heavy == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy
+      - name: Fetch ${{ inputs.family }} once for every area
+        env:
+          FS_ONLY: ${{ needs.plan.outputs.only }}
+          MF_APPLICATION_ID: ${{ inputs.family == 'meteofrance' && secrets.MF_APPLICATION_ID || '' }}
+        run: python3 scripts/fetch_shared.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared
+          path: work/_shared
+          retention-days: 1
+          compression-level: 0
+          include-hidden-files: false
+
+  area:
+    needs: [plan, shared]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.limit) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJSON(needs.plan.outputs.areas) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy numcodecs eccodes eccodeslib netCDF4 pyproj tifffile scipy
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.heavy == '1'
+        continue-on-error: true
+        with:
+          name: shared
+          path: work/_shared
+      - name: The router page build.py copies beside each pack (Route's public one; never published here)
+        run: bash tools/route_app.sh
+      - name: Build ${{ inputs.family }} for ${{ matrix.area }}
+        env:
+          FS_ONLY: ${{ needs.plan.outputs.only }}
+          FS_SHARED: ${{ needs.plan.outputs.heavy == '1' && 'work/_shared' || '' }}
+          FS_UKV_EXTRA: ${{ vars.UKV_EXTRA }}   # as main: ukvl and ukvh only once the app knows them, so the comparison is like for like
+        run: bash tools/build_areas.sh "${{ matrix.area }}" "$(( ${{ needs.plan.outputs.limit }} - 3 ))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fam-area-${{ matrix.area }}
+          path: |
+            site/*/pack
+            site/status-*.json
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+
+  pack:
+    needs: [plan, area]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      published: ${{ steps.pub.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fam-area-*
+          path: new
+          merge-multiple: true
+      - id: pub
+        name: Put the ${{ inputs.family }} layers into ${{ env.SITE_OUT }}, keeping every other model as published
+        env:
+          GH_PUSH: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ls new 2>/dev/null || { echo "::error::no area built anything"; exit 1; }
+          bash tools/publish_lease.sh "$SITE_OUT" family new "${{ inputs.family }}"
+      - name: Pre-routes on the new forecasts (their own workflow; a newer publish replaces one still waiting)
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run preroute-family.yml --ref "${{ github.ref_name }}" -f why="after ${{ inputs.family }}" || echo "::warning::pre-routes not started"
+
+  fresh:
+    needs: [plan, pack]
+    if: always() && needs.pack.result == 'success' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every ${{ inputs.family }} model within two runs of its usual arrival
+        env:
+          ONLY: ${{ needs.plan.outputs.models }}
+        run: |
+          git fetch -q --depth=1 origin "+refs/heads/$SITE_OUT:refs/remotes/origin/$SITE_OUT"
+          git show "origin/$SITE_OUT:status.json" > status.json
+          python3 tools/stale_check.py status.json

@@ -8,8 +8,11 @@ import json, sys, time, calendar
 j = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'site/status.json'))
 now = time.time(); CYC = {'ens': 12, 'ukvl': 12, 'ukvh': 3}; bad = []; rows = []
 def rt(run): return calendar.timegm(time.strptime(str(run)[:10], '%Y%m%d%H'))
+import os
+ONLY = [x for x in os.environ.get('ONLY', '').replace(',', ' ').split() if x]   # stage 2 (9 Dec 2026): one family's models only
 for m, v in sorted((j.get('received') or {}).items()):
     if not isinstance(v, dict) or not v.get('run'): continue
+    if ONLY and m not in ONLY: continue
     arr = [a for a in (j.get('arrivals') or {}).get(m, []) if isinstance(a, list) and len(a) == 2]
     lags = sorted((a[1] - rt(a[0])) / 3600 for a in arr) or [8.0]
     cyc = CYC.get(m, 6); limit = lags[-1] + 2 * cyc; age = (now - rt(v['run'])) / 3600
