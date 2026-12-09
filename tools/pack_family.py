@@ -15,6 +15,7 @@ import glob, json, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); import families
 KINDS = ('wind', 'tide', 'wave', 'met', 'ens')
+MAX_OLDER_H = 24   # Stuart 9 Dec 2026 11:06 ("after 24hrs"): the age limit for older pre-routes, from the pack they were routed on
 
 def load(p, d=None):
     try: return json.load(open(p))
@@ -67,7 +68,12 @@ def mark_older(pub, page):
     if not ix: return
     b = pack_built(pub, page)
     if ix.get('built') == b: ix.pop('older', None); ix.pop('pack_built', None)
-    else: ix['older'] = True; ix['pack_built'] = b; print(page, 'pre-routes kept, marked older (routed on', ix.get('built'), ')')
+    else:
+        try: age = time.time() - float(ix.get('built'))
+        except (TypeError, ValueError): age = None
+        if age is not None and age > MAX_OLDER_H * 3600:   # Stuart 9 Dec 2026 11:06: older pre-routes no longer shown after 24 hours
+            shutil.rmtree(os.path.join(pub, page, 'pre')); print(page, f'older pre-routes taken off ({age / 3600:.0f} h old, limit {MAX_OLDER_H} h)'); return
+        ix['older'] = True; ix['pack_built'] = b; print(page, 'pre-routes kept, marked older (routed on', ix.get('built'), ')')
     json.dump(ix, open(p, 'w'))
 
 def do_family(pub, new, fam):
