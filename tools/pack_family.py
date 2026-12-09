@@ -6,10 +6,11 @@ published first).
       NEW holds <area>/pack (packs built with only this family's models, FS_ONLY) and status-<area>.json. For each area: this family's new
       layers go in, every other model's layer is kept as published (scripts/keep_old_layers.py with FS_ONLY), a model of this family that
       failed keeps its last good run marked older. An area where this family has no layer (Meteo-France off Australia) is left untouched,
-      so its pre-routes stay. status.json: merged as the old publish step does, plus 'families' (when each family last published).
+      so its pre-routes stay unmarked. Where the pack changes, the pre-routes stay, marked older (mark_older). status.json: merged as the old publish step does, plus 'families' (when each family last published).
   python3 tools/pack_family.py pre PUB PRE
-      PRE holds pre-<job>/<page>/pre/ from the pre-route jobs. Pre-routes go onto a page only if they were built on the pack published now
-      (the rule of 21 Nov, never routes from an older forecast); a page whose published pre-routes no longer match its pack loses them."""
+      PRE holds pre-<job>/<page>/pre/ from the pre-route jobs. Routes built on the pack published now go onto their page. Since Stuart's
+      choice of 9 Dec 2026 10:10 ("Keep older pre-routes, marked"), routes built on an older pack stay until newer ones arrive, with
+      routes.json 'older': true and 'pack_built' (the pack now published); their 'built' stays the pack they were routed on."""
 import glob, json, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); import families
@@ -49,6 +50,20 @@ def merge_status(pub, parts, fam=None, models=()):
         out['published'] = pubh
     return out
 
+def pack_built(pub, page):
+    pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; return pk.get('built') or pk.get('t0')
+
+def mark_older(pub, page):
+    """Stuart 9 Dec 2026 10:10 ("Keep older pre-routes, marked"): when a page's pack changes, its pre-routes stay until new ones arrive,
+    marked: 'older' true and 'pack_built' the pack now published. Their own 'built' (the pack they were routed on) is never changed, so an
+    app that matches 'built' to the pack ignores them until it knows the mark (TOOLS)."""
+    p = os.path.join(pub, page, 'pre', 'routes.json'); ix = load(p)
+    if not ix: return
+    b = pack_built(pub, page)
+    if ix.get('built') == b: ix.pop('older', None); ix.pop('pack_built', None)
+    else: ix['older'] = True; ix['pack_built'] = b; print(page, 'pre-routes kept, marked older (routed on', ix.get('built'), ')')
+    json.dump(ix, open(p, 'w'))
+
 def do_family(pub, new, fam):
     models = families.FAMILIES[fam]
     areas = sorted(d for d in os.listdir(new) if os.path.isfile(os.path.join(new, d, 'pack', 'pack.json')))
@@ -64,8 +79,9 @@ def do_family(pub, new, fam):
     for a in use:
         if not os.path.isfile(os.path.join(pub, a, 'pack', 'pack.json')):
             print(f'{a}: nothing published here yet; only {fam} layers go in')
-        shutil.rmtree(os.path.join(pub, a, 'pack'), ignore_errors=True); shutil.rmtree(os.path.join(pub, a, 'pre'), ignore_errors=True)
+        shutil.rmtree(os.path.join(pub, a, 'pack'), ignore_errors=True)
         os.makedirs(os.path.join(pub, a), exist_ok=True); shutil.copytree(os.path.join(new, a, 'pack'), os.path.join(pub, a, 'pack'))
+        mark_older(pub, a)
     parts = sorted(glob.glob(os.path.join(new, 'status-*.json')))
     st = merge_status(pub, parts, fam, models)
     json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
@@ -73,29 +89,32 @@ def do_family(pub, new, fam):
     return use
 
 def do_pre(pub, pre):
+    """Routes built on the pack published now replace a page's pre-routes. Routes built on an older pack than now, but newer than the
+    page's published ones, replace them too, marked older (Stuart 9 Dec 2026 10:10); older than the published ones: not used."""
     got = {}
     for d in sorted(glob.glob(os.path.join(pre, 'pre-*', '*', 'pre'))):
         page = os.path.basename(os.path.dirname(d))
         ix = load(os.path.join(d, 'routes.json'))
         if not ix: print('skipped', d); continue
-        pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; built = pk.get('built') or pk.get('t0')
-        if ix.get('built') != built: print('built on an older forecast, not kept:', d); continue
-        g = got.setdefault(page, {'built': built, 'at': ix.get('at'), 'files': {}, 'logs': []})
+        g = got.setdefault(page, {}).setdefault(ix.get('built'), {'built': ix.get('built'), 'at': ix.get('at'), 'files': {}, 'logs': []})
         for k, f in (ix.get('files') or {}).items():
             if os.path.isfile(os.path.join(d, f)): g['files'][k] = (d, f)
         g['logs'] += glob.glob(os.path.join(d, 'log-*.json'))
+    num = lambda x: float(x) if isinstance(x, (int, float)) or str(x).replace('.', '', 1).isdigit() else 0.0
     for page in sorted(os.listdir(pub)):
-        pdir = os.path.join(pub, page, 'pre')
-        if page in got and got[page]['files']:
-            g = got[page]; shutil.rmtree(pdir, ignore_errors=True); os.makedirs(pdir)
+        if not os.path.isfile(os.path.join(pub, page, 'pack', 'pack.json')): continue
+        pdir = os.path.join(pub, page, 'pre'); now_b = pack_built(pub, page)
+        cand = [g for g in (got.get(page) or {}).values() if g['files']]
+        g = next((x for x in cand if x['built'] == now_b), None) or max(cand, key=lambda x: num(x['built']), default=None)
+        old = load(os.path.join(pdir, 'routes.json'), {}) or {}
+        if g and (g['built'] == now_b or num(g['built']) > num(old.get('built'))):
+            shutil.rmtree(pdir, ignore_errors=True); os.makedirs(pdir)
             for k, (d, f) in g['files'].items(): shutil.copy(os.path.join(d, f), os.path.join(pdir, f))
             for l in g['logs']: shutil.copy(l, os.path.join(pdir, os.path.basename(l)))
             json.dump({'built': g['built'], 'at': g['at'], 'files': {k: f for k, (d, f) in g['files'].items()}}, open(os.path.join(pdir, 'routes.json'), 'w'))
-            print(page, len(g['files']), 'start times')
-        elif os.path.isdir(pdir):
-            pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; ix = load(os.path.join(pdir, 'routes.json'), {}) or {}
-            if ix.get('built') != (pk.get('built') or pk.get('t0')): shutil.rmtree(pdir); print(page, 'older pre-routes taken off')
-            else: print(page, 'pre-routes as published (still match)')
+            print(page, len(g['files']), 'start times', '' if g['built'] == now_b else '(routed on an older pack: marked older)')
+        elif g: print(page, 'routes made on a pack older than the published pre-routes: not used')
+        if os.path.isdir(pdir): mark_older(pub, page)
     st = load(os.path.join(pub, 'status.json'), {}) or {}
     t = time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()); st['preroutes'] = t; st['built'] = t   # 'built' moves on so a copy into Race takes them
     json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
