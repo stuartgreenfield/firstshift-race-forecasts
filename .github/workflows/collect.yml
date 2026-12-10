@@ -43,9 +43,10 @@ jobs:
       # STAGE 2 SWITCH (Stuart 10 Dec 2026 14:02 "Go, switch now"): while the repository variable FAMILIES_SITE is "site", the families
       # (collect-family.yml) feed site and Race, and this job only runs the families' dispatcher once (tools/dispatch.py: every family's gate,
       # starts those with something new) and collects nothing itself. The Cloudflare clock and the schedule above keep starting it as before.
-      # FALL BACK to the old job: set FAMILIES_SITE to site-v2 (or delete it) and FAMILIES_RACE off; from the next start it collects again.
+      # FALL BACK to the old job: repository variables FAMILIES_SITE=site-v2 and FAMILIES_RACE=off, or revert this commit on main; from the next
+      # start it collects again. (Defaults are 'site' and on since the switch, so no variable is needed.)
       - name: Families dispatcher (stage 2), instead of the old collection
-        if: vars.FAMILIES_SITE == 'site' && inputs.dry_run != true
+        if: (vars.FAMILIES_SITE || 'site') == 'site' && inputs.dry_run != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
@@ -54,7 +55,7 @@ jobs:
           python3 tools/dispatch.py
           echo "run=0" >> "$GITHUB_OUTPUT"
       - id: g
-        if: vars.FAMILIES_SITE != 'site' || inputs.dry_run == true
+        if: (vars.FAMILIES_SITE || 'site') != 'site' || inputs.dry_run == true
         env:
           CLOCK: ${{ inputs.clock && '1' || '' }}
           MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}   # 8 Dec 2026: Meteo-France's API as the second source for AROME and ARPEGE

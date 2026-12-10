@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site-v2' }}
+  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site' }}   # since the switch of 10 Dec 2026 14:02; was site-v2
 
 jobs:
   plan:
@@ -149,7 +149,7 @@ jobs:
   # one copy of the newest forecasts. Same step as the old job's race-first (race_refresh.sh in firstshift-race, TOOLS's).
   race:
     needs: [pack]
-    if: always() && needs.pack.result == 'success' && needs.pack.outputs.changed == '1' && inputs.dry_run != true && github.ref_name == 'main' && vars.FAMILIES_RACE == 'on'
+    if: always() && needs.pack.result == 'success' && needs.pack.outputs.changed == '1' && inputs.dry_run != true && github.ref_name == 'main' && vars.FAMILIES_RACE != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
