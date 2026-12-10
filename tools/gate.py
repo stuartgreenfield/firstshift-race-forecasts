@@ -105,6 +105,10 @@ def decide_family(fam, models, status, now=None, tried=None):
     # Stuart 10 Dec 2026 05:51 ("Yes"): MARS cannot be asked whether a run has landed, so once its next run is due (6 h after its run time)
     # and not yet published, the MARS family is tried every hour until it is in (about 3 minutes; the packer publishes only a new run).
     # 'tried' is when the dispatcher last started this family.
+    # 10 Dec 2026: the Copernicus store check never fired in a day of running (only the planned times did), while the old job takes Copernicus
+    # every hour. So Copernicus is tried every hour too; the packer publishes only if its data changed.
+    if fam == 'copernicus' and (not tried or now - tried >= 55 * 60):
+        return True, 'copernicus hourly try (publishes only if the data changed)'
     if fam == 'mars':
         due = time.strftime('%Y%m%d%H', time.gmtime((now - 6 * 3600) // 21600 * 21600))
         if have.get('mars', '') < due and (not tried or now - tried >= 55 * 60):
@@ -114,7 +118,7 @@ def decide_family(fam, models, status, now=None, tried=None):
     # published for 5 hours, so a planned time does not start seven collections that find nothing new
     for h, m in PLANNED:
         p = day0 + h * 3600 + m * 60
-        if 0 <= now - p < 30 * 60 and last < p and (fam in ('mars', 'copernicus') or now - last > 5 * 3600):
+        if 0 <= now - p < 30 * 60 and max(last, tried or 0) < p and (fam in ('mars', 'copernicus') or now - last > 5 * 3600):
             return True, f'planned collection {h:02d}:{m:02d} UTC (safety net)'
     newer = []
     # 9 Dec 2026: by each area's own forecast length (a short race needs GFS to 54 h, a long one to 240 h), with the run each area last

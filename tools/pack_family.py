@@ -57,6 +57,18 @@ def merge_status(pub, parts, fam=None, models=()):
         out['published'] = pubh
     return out
 
+BY_DATA = {'copernicus', 'mars'}   # 10 Dec 2026: their "run" is the clock cycle they were fetched in, so unchanged means the same bytes
+def same_files(pub, new, area, layer):
+    """True when every file of this layer is byte for byte the file published."""
+    import filecmp
+    for v in ('full', 'lite'):
+        for k in ('file', 'runs'):
+            f = (layer.get(v) or {}).get(k)
+            if not f: continue
+            a, b = os.path.join(new, area, 'pack', f), os.path.join(pub, area, 'pack', f)
+            if not (os.path.isfile(a) and os.path.isfile(b) and filecmp.cmp(a, b, shallow=False)): return False
+    return True
+
 def pack_built(pub, page):
     pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; return pk.get('built') or pk.get('t0')
 
@@ -87,7 +99,9 @@ def do_family(pub, new, fam):
             print(f'{a}: no {fam} layer here; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
         old = load(os.path.join(pub, a, 'pack', 'pack.json'), {}) or {}
         ot = {l['id']: l.get('run_t0') for l in old.get('layers', [])}
-        if all(ot.get(l['id']) == l.get('run_t0') for l in j.get('layers', []) if l.get('kind') in KINDS):
+        if fam in BY_DATA: same = all(same_files(pub, new, a, l) for l in j.get('layers', []) if l.get('kind') in KINDS)
+        else: same = all(ot.get(l['id']) == l.get('run_t0') for l in j.get('layers', []) if l.get('kind') in KINDS)
+        if same:
             print(f'{a}: {fam} runs the same as published; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
