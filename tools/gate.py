@@ -95,12 +95,19 @@ def area_needs():
         if onoff.get(a) == 'off': continue
         b = st['box']; out[a] = (int(st['course'].get('hours', 48)) + 6, b['s'] > 30 and b['w'] > -40 and b['e'] < 45)
     return out
-def decide_family(fam, models, status, now=None):
+def decide_family(fam, models, status, now=None, tried=None):
     now = now or time.time()
     if not status: return True, 'nothing published yet'
     last = _family_last(fam, models, status)
     if last and now - last < 10 * 60: return False, f'{fam} published {int((now - last) / 60)} min ago'
     have = {k: str(v.get('run')) for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
+    # Stuart 10 Dec 2026 05:51 ("Yes"): MARS cannot be asked whether a run has landed, so once its next run is due (6 h after its run time)
+    # and not yet published, the MARS family is tried every hour until it is in (about 3 minutes; the packer publishes only a new run).
+    # 'tried' is when the dispatcher last started this family.
+    if fam == 'mars':
+        due = time.strftime('%Y%m%d%H', time.gmtime((now - 6 * 3600) // 21600 * 21600))
+        if have.get('mars', '') < due and (not tried or now - tried >= 55 * 60):
+            return True, f'mars {due} due (published {have.get("mars", "none")}): hourly try'
     g = time.gmtime(now); day0 = now - (g.tm_hour * 3600 + g.tm_min * 60 + g.tm_sec)
     # planned times as a safety net: always for MARS and Copernicus (MARS has no landed check); for the others only when the family has not
     # published for 5 hours, so a planned time does not start seven collections that find nothing new

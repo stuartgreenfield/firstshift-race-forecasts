@@ -31,6 +31,17 @@ def status_of(branch):
     except Exception as e:
         print(f'no status.json on {branch}:', str(e)[:120]); return None
 
+def last_started():
+    """When each family's newest collection (not a dry run) was started on this branch."""
+    out = {}
+    try:
+        for r in api(f'/actions/workflows/collect-family.yml/runs?branch={REF}&per_page=100').get('workflow_runs', []):
+            t = (r.get('display_title') or '').split()
+            if len(t) == 2 and t[0] == 'family' and t[1] not in out:
+                out[t[1]] = time.mktime(time.strptime(r['created_at'], '%Y-%m-%dT%H:%M:%SZ')) - time.timezone
+    except Exception as e: print('last runs not read:', str(e)[:120])
+    return out
+
 def busy_families():
     """Families with a collection queued or running on this branch (the run name is 'family <name>')."""
     out = set()
@@ -83,11 +94,11 @@ def record(old, new):
 def one_pass():
     t0 = time.time()
     new = status_of(SITE_OUT)
-    busy = busy_families()
+    busy = busy_families(); tried = last_started()
     started = []
     for fam, models in families.FAMILIES.items():
         if fam in busy: print(f'{fam:12s} running already'); continue
-        try: run, why = gate.decide_family(fam, models, new)
+        try: run, why = gate.decide_family(fam, models, new, tried=tried.get(fam))
         except Exception as e: run, why = False, 'gate failed: ' + str(e)[:160]
         print(f'{fam:12s} {"START" if run else "skip "} {why}', flush=True)
         if run and not DRY:
