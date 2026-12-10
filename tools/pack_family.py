@@ -21,6 +21,42 @@ def load(p, d=None):
     try: return json.load(open(p))
     except Exception: return d
 
+CYCLE_H = {'arome': 3, 'ukv': 3, 'ukvh': 1, 'ukvl': 12, 'ens': 12}   # hours between runs; every other model 6
+def _t(run):
+    return int(time.mktime(time.strptime(str(run)[:10], '%Y%m%d%H')) - time.timezone)
+def compute_ages(st, now=None):
+    """Stuart 10 Dec 2026 08:05 (choice A, FORECAST-AGE-ADVICE-2026-12-10.md): what the route cards need, per model, from FirstShift's own
+    record. status.json "ages": {model: {run, arrived, cycle_h, delay_h, next_run, next_due, behind}}:
+      run       the run held (YYYYMMDDHH, UTC)
+      arrived   when that run was first published here (epoch s; from "published", else "arrivals")
+      cycle_h   hours between this model's runs
+      delay_h   usual hours from a run's time to its arrival here (median of the last 12 runs)
+      next_run  the run after the one held; next_due its usual arrival (epoch s) = next_run time + delay_h
+      behind    at the moment of writing: runs after the one held whose usual arrival + 1 h has passed (0 = newest expected)
+    The app can work 'behind' out again at any moment from run, cycle_h and delay_h (count k >= 1 with
+    run time + k * cycle_h + delay_h + 1 h <= now), so it stays right on a phone that has been offline."""
+    now = now or time.time(); out = {}
+    rec = st.get('received') or {}; arr = st.get('arrivals') or {}; pub = st.get('published') or {}
+    for m, v in rec.items():
+        if not isinstance(v, dict) or not v.get('run'): continue
+        try:
+            run = str(v['run'])[:10]; rt = _t(run)
+            when = {}
+            for x in list(arr.get(m, [])) + list(pub.get(m, [])):   # the EARLIEST record of each run (first fetched or first published)
+                if isinstance(x, list) and len(x) == 2 and x[1]:
+                    r = str(x[0])[:10]; when[r] = min(when.get(r, x[1]), x[1])
+            d = sorted((t - _t(r)) / 3600 for r, t in when.items() if 0 < t - _t(r) < 30 * 3600)
+            delay = round(d[len(d) // 2], 1) if d else None
+            cyc = CYCLE_H.get(m, 6)
+            nxt = rt + cyc * 3600
+            behind = 0
+            if delay is not None:
+                while rt + (behind + 1) * cyc * 3600 + delay * 3600 + 3600 <= now and behind < 9: behind += 1
+            out[m] = dict(run=run, arrived=int(when.get(run) or v.get('at') or 0) or None, cycle_h=cyc, delay_h=delay,
+                          next_run=time.strftime('%Y%m%d%H', time.gmtime(nxt)), next_due=int(nxt + delay * 3600) if delay is not None else None, behind=behind)
+        except Exception as e: print('age not worked out for', m, e)
+    return out
+
 def merge_status(pub, parts, fam=None, models=()):
     prev = load(os.path.join(pub, 'status.json'), {}) or {}
     src = dict(prev.get('sources', {})); rec = dict(prev.get('received', {}))
@@ -55,6 +91,7 @@ def merge_status(pub, parts, fam=None, models=()):
                 if not any(str(x[0]) == str(v['run']) for x in h): h.append([str(v['run']), now])
                 pubh[m] = h[-12:]
         out['published'] = pubh
+    out['ages'] = compute_ages(out)
     return out
 
 BY_DATA = {'copernicus', 'mars'}   # 10 Dec 2026: their "run" is the clock cycle they were fetched in, so unchanged means the same bytes
@@ -151,6 +188,7 @@ def do_pre(pub, pre):
         if os.path.isdir(pdir): mark_older(pub, page)
     st = load(os.path.join(pub, 'status.json'), {}) or {}
     t = time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()); st['preroutes'] = t; st['built'] = t   # 'built' moves on so a copy into Race takes them
+    st['ages'] = compute_ages(st)
     json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
     return sorted(got)
 
