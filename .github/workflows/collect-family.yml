@@ -121,6 +121,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       published: ${{ steps.pub.outcome }}
+      changed: ${{ steps.pub.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -133,14 +134,54 @@ jobs:
         env:
           GH_PUSH: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
+          MODELS: ${{ needs.plan.outputs.models }}
         run: |
           ls new 2>/dev/null || { echo "::error::no area built anything"; exit 1; }
           bash tools/publish_lease.sh "$SITE_OUT" family new "${{ inputs.family }}"
       - name: Pre-routes on the new forecasts (their own workflow; a newer publish replaces one still waiting)
-        if: inputs.dry_run != true
+        if: inputs.dry_run != true && steps.pub.outputs.changed == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run preroute-family.yml --ref "${{ github.ref_name }}" -f why="after ${{ inputs.family }}" || echo "::warning::pre-routes not started"
+
+  # Copy into Race after this publish (plan: "after each packer publish"). OFF until the switch: only on main and only when the repository
+  # variable FAMILIES_RACE is "on" (Stuart's go). One copy at a time; GitHub keeps only the newest waiting, so a burst of publishes makes
+  # one copy of the newest forecasts. Same step as the old job's race-first (race_refresh.sh in firstshift-race, TOOLS's).
+  race:
+    needs: [pack]
+    if: always() && needs.pack.result == 'success' && needs.pack.outputs.changed == '1' && inputs.dry_run != true && github.ref_name == 'main' && vars.FAMILIES_RACE == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: race-copy-families
+      cancel-in-progress: false
+    env:
+      RACE_PUSH_TOKEN: ${{ secrets.RACE_PUSH_TOKEN }}
+      RACE_BRANCHES: ${{ vars.RACE_BRANCHES || 'live test' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy the forecasts into Race's sites
+        run: |
+          if [ -z "$RACE_PUSH_TOKEN" ]; then echo "::error::no RACE_PUSH_TOKEN"; exit 1; fi
+          if [ "$SITE_OUT" != site ]; then echo "families publish to $SITE_OUT, not site: nothing to copy"; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/jstools"
+          (cd "$RUNNER_TEMP/jstools" && npm install --no-audit --no-fund --silent terser@5.31.6)
+          export TERSER="$RUNNER_TEMP/jstools/node_modules/terser"
+          git config --global url."https://x-access-token:${RACE_PUSH_TOKEN}@github.com/stuartgreenfield/firstshift-race".insteadOf "https://github.com/stuartgreenfield/firstshift-race"
+          git fetch -q origin +refs/heads/site:refs/remotes/origin/site
+          git clone -q "https://x-access-token:${RACE_PUSH_TOKEN}@github.com/stuartgreenfield/firstshift-race.git" race
+          git -C race config user.name "FirstShift Race forecasts"; git -C race config user.email "forecasts@users.noreply.github.com"
+          git config --global user.name "FirstShift Race forecasts"; git config --global user.email "forecasts@users.noreply.github.com"
+          set +e
+          OUT=$(RACE_ONLY="$RACE_BRANCHES" bash race/tools/race_refresh.sh "$PWD" 2>&1); RC=$?
+          set -e
+          echo "$OUT"
+          if [ $RC -ne 0 ] || echo "$OUT" | grep -q "not refreshed"; then echo "::error::Race's forecasts were NOT copied ($RACE_BRANCHES)"; exit 1; fi
 
   fresh:
     needs: [plan, pack]
