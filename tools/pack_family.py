@@ -92,6 +92,8 @@ def do_family(pub, new, fam):
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
             del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept
+    if not use:   # 10 Dec 2026: nothing new (an hourly MARS try, a run already published): publish nothing, so no pre-routes or copy follow
+        print(f'nothing new from {fam}: nothing published'); sys.exit(3)
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'keep_old_layers.py'), pub, new], env=dict(os.environ, FS_ONLY=','.join(models + (['overview'] if fam == 'ecmwf' else []))))
     if r.returncode: print('keep_old_layers failed: nothing published'); sys.exit(1)
     for a in use:

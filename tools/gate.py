@@ -100,6 +100,7 @@ def decide_family(fam, models, status, now=None, tried=None):
     if not status: return True, 'nothing published yet'
     last = _family_last(fam, models, status)
     if last and now - last < 10 * 60: return False, f'{fam} published {int((now - last) / 60)} min ago'
+    if tried and now - tried < 10 * 60: return False, f'{fam} started {int((now - tried) / 60)} min ago'   # a try that found nothing new publishes nothing (10 Dec)
     have = {k: str(v.get('run')) for k, v in (status.get('received') or {}).items() if isinstance(v, dict)}
     # Stuart 10 Dec 2026 05:51 ("Yes"): MARS cannot be asked whether a run has landed, so once its next run is due (6 h after its run time)
     # and not yet published, the MARS family is tried every hour until it is in (about 3 minutes; the packer publishes only a new run).

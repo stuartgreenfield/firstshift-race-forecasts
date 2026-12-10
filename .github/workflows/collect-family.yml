@@ -121,6 +121,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       published: ${{ steps.pub.outcome }}
+      changed: ${{ steps.pub.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -138,7 +139,7 @@ jobs:
           ls new 2>/dev/null || { echo "::error::no area built anything"; exit 1; }
           bash tools/publish_lease.sh "$SITE_OUT" family new "${{ inputs.family }}"
       - name: Pre-routes on the new forecasts (their own workflow; a newer publish replaces one still waiting)
-        if: inputs.dry_run != true
+        if: inputs.dry_run != true && steps.pub.outputs.changed == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run preroute-family.yml --ref "${{ github.ref_name }}" -f why="after ${{ inputs.family }}" || echo "::warning::pre-routes not started"
@@ -148,7 +149,7 @@ jobs:
   # one copy of the newest forecasts. Same step as the old job's race-first (race_refresh.sh in firstshift-race, TOOLS's).
   race:
     needs: [pack]
-    if: always() && needs.pack.result == 'success' && inputs.dry_run != true && github.ref_name == 'main' && vars.FAMILIES_RACE == 'on'
+    if: always() && needs.pack.result == 'success' && needs.pack.outputs.changed == '1' && inputs.dry_run != true && github.ref_name == 'main' && vars.FAMILIES_RACE == 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
