@@ -17,8 +17,8 @@ FAMILIES = {
     'copernicus':  ['nwscur', 'ibicur', 'nwswav', 'glocur'],
     'mars':        ['mars', 'mane', 'mfin', 'msbz', 'manga'],   # Ifremer (11 Dec 2026: all its MARS2D tidal models)
 }
-HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area
-PER_AREA = HEAVY | {'metoffice'}   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec)
+HEAVY = {'ecmwf', 'meteofrance', 'mars'}   # a shared download first (mars = Ifremer, 11 Dec 2026)
+PER_AREA = {'ecmwf', 'meteofrance', 'metoffice'}   # one job per area; the Ifremer family cuts all areas in one job   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec)
 LIMIT = {'ecmwf': 30}   # minutes for each area job (heavy) or the one build job (light), after the shared download (30 at most): ECMWF
 # about 45 to 60 in all (the plan's 45; the area jobs only cut the shared download, 8 to 15 minutes on 9 Dec), every other family 25
 LIGHT_LIMIT = 25
@@ -36,7 +36,7 @@ if __name__ == '__main__':
         if f not in FAMILIES: sys.exit(f'unknown family {f!r}: one of {", ".join(FAMILIES)}')
         heavy = f in HEAVY
         out = dict(models=' '.join(FAMILIES[f]), only=','.join(FAMILIES[f]), heavy='1' if heavy else '0',
-                   areas=json.dumps(AREAS if f in PER_AREA else ['all']), limit=str(LIMIT.get(f, LIGHT_LIMIT)))
+                   areas=json.dumps(AREAS if f in PER_AREA else ['all']), limit=str(LIMIT.get(f, LIGHT_LIMIT)), shared_limit='45' if f == 'mars' else '30')
         lines = ''.join(f'{k}={v}\n' for k, v in out.items()); print(lines, end='')
         if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write(lines)
     else:

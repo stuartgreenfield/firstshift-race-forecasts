@@ -93,5 +93,27 @@ if mf_api.available() and (not ONLY or 'arome' in ONLY or 'arpege' in ONLY):   #
 with ThreadPoolExecutor(len(SHARED) + 2) as ex: list(ex.map(lambda f: f(), [lambda s=s: one(s) for s in SHARED] + [arome_raw, arpege_raw]))
 try: os.remove(mf_api.TOKFILE)   # the token never goes into the artifact the area jobs download
 except OSError: pass
+# 11 Dec 2026 (Stuart 10:30, "one download per model"): the Ifremer tidal models, ONLY in the Ifremer family's run, downloaded once each for
+# the European areas (Ifremer's server refused most requests when nine areas asked at once), one model after another, never side by side.
+IFR = [x for x in ('mars', 'mane', 'mfin', 'msbz', 'manga') if x in ONLY]
+if IFR:
+    eu = [b['box'] for b in boxes if b['box']['s'] > 30 and b['box']['w'] > -40 and b['box']['e'] < 45]
+    ES, EN, EW, EE = min(b['s'] for b in eu), max(b['n'] for b in eu), min(b['w'] for b in eu), max(b['e'] for b in eu)
+    T_IFR = time.time() + float(os.environ.get('FS_IFR_MIN', '38')) * 60
+    c = cycles()[0]
+    for src in IFR:
+        d = os.path.join(OUT, src); os.makedirs(d, exist_ok=True); t1 = time.time(); left = T_IFR - t1
+        if left < 90: info[src] = dict(failed=[f'{c} not tried: out of time']); print(src, 'not tried: out of time', flush=True); continue
+        env = dict(os.environ, FS_DATA=d, FS_BOX=f'{ES},{EN},{EW},{EE}', FS_HOURS=str(min(HRS, 144)), FS_RUN=c)
+        try:
+            r = subprocess.run([sys.executable, os.path.join(HERE, 'fetch.py'), src], env=env, capture_output=True, text=True, timeout=left)
+            ok = r.returncode == 0 and good(os.path.join(d, src + '.npz'), 24)
+        except subprocess.TimeoutExpired: ok = False; r = None
+        if ok:
+            info[src] = dict(run=c, at=int(time.time()), latest=True, newest=c, secs=round(time.time() - t1), stats='')
+            z = np.load(os.path.join(d, src + '.npz')); print(src, c, 'in', round(time.time() - t1), 's, grid', z['u'].shape, flush=True)
+        else:
+            for f in glob.glob(os.path.join(d, '*.npz')): os.remove(f)
+            info[src] = dict(failed=[f"{c} failed: {((r.stderr or r.stdout) if r else 'timed out')[-300:]}"]); print(src, 'not delivered:', info[src]['failed'], flush=True)
 json.dump(info, open(os.path.join(OUT, 'shared.json'), 'w'), indent=1)
 print('delivered', sorted(k for k, v in info.items() if 'run' in v), flush=True)

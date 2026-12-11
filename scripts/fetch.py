@@ -640,21 +640,29 @@ if __name__ == '__main__':
             # 500 m; Channel and Biscay 700 m read at 700 m. Each cut to this area (0.3 degrees round it) where the model reaches.
             import netCDF4
             name, (ds_, dn_, dw_, de_), st = IFREMER[s]
-            ds = netCDF4.Dataset('https://tds1.ifremer.fr/thredds/dodsC/' + name)
-            tv = ds.variables['time']; n = tv.shape[0]; tt = tv[max(0, n - 600):]; n0 = n - len(tt)
+            def again(f, what):   # 11 Dec 2026: Ifremer's server refuses requests under load; each request is tried up to 5 times, paced
+                for i, w in enumerate((0, 5, 15, 30, 60)):
+                    time.sleep(w)
+                    try: return f()
+                    except Exception as e:
+                        if i == 4: raise
+                        print(s, what, 'refused, again in', (5, 15, 30, 60)[i], 's:', str(e)[-60:], flush=True)
+            ds = again(lambda: netCDF4.Dataset('https://tds1.ifremer.fr/thredds/dodsC/' + name), 'open')
+            tv = ds.variables['time']; n = tv.shape[0]; tt = again(lambda: tv[max(0, n - 600):], 'time'); n0 = n - len(tt)
             tsec = netCDF4.num2date(tt, tv.units, only_use_cftime_datetimes=False)
             tsec = np.array([np.datetime64(x.strftime('%Y-%m-%dT%H:%M:%S')).astype('datetime64[s]').astype(float) for x in tsec])
             want = [T0 + h * 3600 for h in HOURS]; idx = []; hrs = []
             for h, w in zip(HOURS, want):
                 k = int(np.argmin(np.abs(tsec - w)))
                 if abs(tsec[k] - w) < 600: idx.append(n0 + k); hrs.append(h)
-            la_all = ds.variables['latitude'][:, 0]; lo_all = ds.variables['longitude'][0, :]
+            la_all = again(lambda: ds.variables['latitude'][:, 0], 'latitude'); lo_all = again(lambda: ds.variables['longitude'][0, :], 'longitude')
             b = dict(s=max(BOX['s'] - .3, ds_), n=min(BOX['n'] + .3, dn_), w=max(BOX['w'] - .3, dw_), e=min(BOX['e'] + .3, de_))
             iy = np.where((la_all >= b['s']) & (la_all <= b['n']))[0][::st]; ix = np.where((lo_all >= b['w']) & (lo_all <= b['e']))[0][::st]
             if not len(idx) or len(iy) < 2 or len(ix) < 2: raise SystemExit(f'{s}: no overlap with this area or time')
             U = []; V = []
             for k in idx:
-                u = ds.variables['U'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st]; v = ds.variables['V'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st]
+                u = again(lambda: ds.variables['U'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st], f'U {k}')
+                v = again(lambda: ds.variables['V'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st], f'V {k}')
                 U.append(np.ma.filled(u.astype('f4'), np.nan)); V.append(np.ma.filled(v.astype('f4'), np.nan)); print(s, k, end=' | ', flush=True)
             save(s, u=np.array(U), v=np.array(V), hours=np.array(hrs), lat=np.asarray(la_all[iy], 'f8'), lon=np.asarray(lo_all[ix], 'f8'))
         elif s == 'glocur':

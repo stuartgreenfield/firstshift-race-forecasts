@@ -44,6 +44,7 @@ jobs:
       heavy: ${{ steps.p.outputs.heavy }}
       areas: ${{ steps.p.outputs.areas }}
       limit: ${{ steps.p.outputs.limit }}
+      shared_limit: ${{ steps.p.outputs.shared_limit }}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -55,7 +56,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.heavy == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.shared_limit) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

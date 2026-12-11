@@ -92,6 +92,8 @@ for race in RACES:
             if want and sh['run'] == want[0] and from_shared(src, b, hrs, data) and good(os.path.join(data, src + '.npz'), min(hrs, 240) - 12 if (src in ('ecmwf', 'ecmet', 'ecwav') and want[0][-2:] in ('06', '18') and hrs > 144) else 30):
                 log[f'{race}:{src}'] = f"{sh['run']} shared ({sh.get('secs', '?')}s once for all areas, cut here in {time.time() - t1:.0f}s)"; recv[src] = dict(run=sh['run'], at=sh['at'], latest=sh['latest'], newest=sh['newest'])
                 print(src, log[f'{race}:{src}'], flush=True); return
+        if src in IFR and SHARED_DIR:   # 11 Dec 2026: Ifremer only from the one shared download; never nine areas asking its server at once
+            log[f'{race}:{src}'] = 'not in the shared download: the last good run is kept'; print(src, log[f'{race}:{src}'], flush=True); return
         cyc_s = order(src, hrs, cyc)   # F1: the newest run that has landed first (24 Nov's fixed waits only as the fall-back)
         print(src, 'runs to try', cyc_s[:4], flush=True)
         for i, c in enumerate(cyc_s):
