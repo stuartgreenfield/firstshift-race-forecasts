@@ -106,6 +106,31 @@ def same_files(pub, new, area, layer):
             if not (os.path.isfile(a) and os.path.isfile(b) and filecmp.cmp(a, b, shallow=False)): return False
     return True
 
+# 11 Dec 2026 P0 (Stuart 07:49 "A now"): the app takes the FIRST tide layer in pack.json, so every pack keeps the old job's layer order
+# (scripts/pack_live.py): winds, then tides nwscur, ibicur, mars, glocur, then waves, weather, ensemble, depth last. Stage 2 had put the
+# publishing family's layers first (MARS first in the Channel on 11 Dec: no tide arrows).
+CANON = ['ukv', 'ukvl', 'ukvh', 'ecmwf', 'gfs', 'aifs', 'mog', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'mars', 'glocur',
+         'nwswav', 'ecwav', 'ecmet'] + [f'e{i:02d}' for i in range(1, 11)]
+def _rank(i, l):
+    if l.get('id') in CANON: return (0, CANON.index(l['id']), i)
+    if l.get('kind') == 'depth' or l.get('id') == 'emodnet': return (2, 0, i)
+    return (1, 0, i)   # anything new keeps its place before depth
+def normalise_order(pk_path):
+    """Put pack.json's layers in the fixed order; True if it changed (the file is then rewritten)."""
+    j = load(pk_path)
+    if not j or not j.get('layers'): return False
+    now = [l.get('id') for l in j['layers']]
+    j['layers'] = [l for i, l in sorted(enumerate(j['layers']), key=lambda t: _rank(t[0], t[1]))]
+    if [l.get('id') for l in j['layers']] == now: return False
+    json.dump(j, open(pk_path, 'w'), separators=(',', ':')); return True
+def normalise_all(pub):
+    fixed = []
+    for a in sorted(os.listdir(pub)):
+        p = os.path.join(pub, a, 'pack', 'pack.json')
+        if os.path.isfile(p) and normalise_order(p): fixed.append(a)
+    if fixed: print('layer order put right (tides nwscur, ibicur, mars first) in:', ', '.join(fixed))
+    return fixed
+
 def pack_built(pub, page):
     pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; return pk.get('built') or pk.get('t0')
 
@@ -143,8 +168,12 @@ def do_family(pub, new, fam):
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
             del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept
-    if not use:   # 10 Dec 2026: nothing new (an hourly MARS try, a run already published): publish nothing, so no pre-routes or copy follow
+    reordered = normalise_all(pub)   # 11 Dec 2026: every published pack in the fixed order, whichever family publishes
+    if not use and not reordered:   # 10 Dec 2026: nothing new (an hourly MARS try, a run already published): publish nothing, so no pre-routes or copy follow
         print(f'nothing new from {fam}: nothing published'); sys.exit(3)
+    if not use:
+        st = merge_status(pub, [], None, ()); json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
+        print('nothing new from', fam, 'but the layer order was put right: published'); return reordered
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'keep_old_layers.py'), pub, new], env=dict(os.environ, FS_ONLY=','.join(models + (['overview'] if fam == 'ecmwf' else []))))
     if r.returncode: print('keep_old_layers failed: nothing published'); sys.exit(1)
     for a in use:
@@ -152,6 +181,7 @@ def do_family(pub, new, fam):
             print(f'{a}: nothing published here yet; only {fam} layers go in')
         shutil.rmtree(os.path.join(pub, a, 'pack'), ignore_errors=True)
         os.makedirs(os.path.join(pub, a), exist_ok=True); shutil.copytree(os.path.join(new, a, 'pack'), os.path.join(pub, a, 'pack'))
+        normalise_order(os.path.join(pub, a, 'pack', 'pack.json'))   # keep_old_layers appends what it carries: back to the fixed order
         mark_older(pub, a)
     parts = sorted(glob.glob(os.path.join(new, 'status-*.json')))
     st = merge_status(pub, parts, fam, models)
