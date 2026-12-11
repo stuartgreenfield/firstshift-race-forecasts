@@ -57,6 +57,17 @@ def compute_ages(st, now=None):
         except Exception as e: print('age not worked out for', m, e)
     return out
 
+def area_runs_from_packs(pub):
+    """11 Dec 2026: each area's run of each model, read from the published pack itself (layer run_t0), so the family gate never works
+    from a stale record (ICON was restarted every 15 minutes while Cervantes' record said 18Z and its pack held 00Z)."""
+    out = {}
+    for a in sorted(os.listdir(pub)):
+        j = load(os.path.join(pub, a, 'pack', 'pack.json'))
+        if not j: continue
+        out[a] = {l['id']: time.strftime('%Y%m%d%H', time.gmtime(l['run_t0'])) for l in j.get('layers', [])
+                  if l.get('kind') in KINDS and l.get('run_t0') and not (len(l['id']) == 3 and l['id'][0] == 'e' and l['id'][1:].isdigit())}
+    return out
+
 def merge_status(pub, parts, fam=None, models=()):
     prev = load(os.path.join(pub, 'status.json'), {}) or {}
     src = dict(prev.get('sources', {})); rec = dict(prev.get('received', {}))
@@ -80,6 +91,9 @@ def merge_status(pub, parts, fam=None, models=()):
         r = (load(f, {}) or {}).get('received') or {}
         if r: ar[area] = dict(ar.get(area) or {}, **{m: v.get('run') for m, v in r.items() if isinstance(v, dict)})
     out['area_runs'] = ar
+    try:   # the packs themselves are the truth (11 Dec 2026); the status parts only fill an area with no pack yet
+        for a, runs in area_runs_from_packs(pub).items(): out['area_runs'][a] = runs
+    except Exception as e: print('area runs not read from the packs:', e)
     if fam:
         fa = dict(prev.get('families') or {}); fa[fam] = dict(published=now, runs={m: rec[m].get('run') for m in models if isinstance(rec.get(m), dict)})
         out['families'] = fa
@@ -238,6 +252,8 @@ def do_pre(pub, pre):
         if os.path.isdir(pdir): mark_older(pub, page)
     st = load(os.path.join(pub, 'status.json'), {}) or {}
     t = time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()); st['preroutes'] = t; st['built'] = t   # 'built' moves on so a copy into Race takes them
+    try: st['area_runs'] = area_runs_from_packs(pub)
+    except Exception as e: print('area runs not read from the packs:', e)
     st['ages'] = compute_ages(st)
     json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
     return sorted(got)
