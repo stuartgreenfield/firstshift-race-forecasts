@@ -132,7 +132,7 @@ def normalise_all(pub):
     return fixed
 
 MAIN_TIDE = ('nwscur', 'ibicur', 'glocur')   # an area's FIRST tide layer must be one of these (11 Dec 2026 P0; MARS covers only the Channel Islands)
-def check_tides(pub):
+def check_tides(pub, quiet=False):
     """Stuart 11 Dec 2026 07:58: "the app had to have tide data in all areas at all times". Refuse a publish in which any area has no tide
     layer, a first tide layer that is not a main tidal stream, or a first tide file missing. Returns the faults (empty when all is well)."""
     bad = []
@@ -146,8 +146,9 @@ def check_tides(pub):
         for v in ('full', 'lite'):
             f = (t.get(v) or {}).get('file')
             if f and not os.path.isfile(os.path.join(pub, a, 'pack', f)): bad.append(f'{a}: {t["id"]} {v} file {f} missing')
-    for b in bad: print('::error::TIDE CHECK:', b)
-    if not bad: print('tide check: every area has a main tidal stream first')
+    if not quiet:
+        for b in bad: print('::error::TIDE CHECK:', b)
+        if not bad: print('tide check: every area has a main tidal stream first')
     return bad
 
 def pack_built(pub, page):
@@ -252,9 +253,15 @@ def stale_pages(pub, pages):
 if __name__ == '__main__':
     mode = sys.argv[1]
     if mode in ('family', 'pre'):
+        before = set(check_tides(sys.argv[2], quiet=True))   # the tide faults already published, if any
         if mode == 'family': do_family(sys.argv[2], sys.argv[3], sys.argv[4])
         else: do_pre(sys.argv[2], sys.argv[3])
-        if check_tides(sys.argv[2]): print('::error::publish REFUSED: the last good forecasts stay published'); sys.exit(1)
+        after = check_tides(sys.argv[2])
+        new = [b for b in after if b not in before]
+        # Refuse only a publish that makes the tide WORSE than what is published: a tide model that has failed for days must not stop
+        # every other family's forecasts (11 Dec 2026); a fault already published is reported every time (red fresh check) instead.
+        if new: print('::error::publish REFUSED (it would make the tide worse): the last good forecasts stay published'); sys.exit(1)
+        if after: print('::warning::tide faults already published, not made worse by this publish:', '; '.join(after))
     elif mode == 'tidecheck': sys.exit(1 if check_tides(sys.argv[2]) else 0)
     elif mode == 'stale': print(' '.join(stale_pages(sys.argv[2], sys.argv[3:])))
     else: sys.exit('mode: family, pre or stale')
