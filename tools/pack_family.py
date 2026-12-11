@@ -10,7 +10,11 @@ published first).
   python3 tools/pack_family.py pre PUB PRE
       PRE holds pre-<job>/<page>/pre/ from the pre-route jobs. Routes built on the pack published now go onto their page. Since Stuart's
       choice of 9 Dec 2026 10:10 ("Keep older pre-routes, marked"), routes built on an older pack stay until newer ones arrive, with
-      routes.json 'older': true and 'pack_built' (the pack now published); their 'built' stays the pack they were routed on."""
+      routes.json 'older': true and 'pack_built' (the pack now published); their 'built' stays the pack they were routed on.
+
+  11 Dec 2026 (Stuart 15:49 and 15:54, TOOLS FIXES chat): ready-made routes (pre-routes) are switched off: "working out routes for all the
+  courses based on the fact there's a standard boat is just wasting CPU time ... concentrate on getting the best forecasts and the best tides
+  onto the app". Every publish now takes any pre/ folder off every page (drop_pre), and mode 'pre' refuses. The app routes for itself."""
 import glob, json, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); import families
@@ -196,6 +200,14 @@ def mark_older(pub, page):
         ix['older'] = True; ix['pack_built'] = b; print(page, 'pre-routes kept, marked older (routed on', ix.get('built'), ')')
     json.dump(ix, open(p, 'w'))
 
+def drop_pre(pub):
+    """11 Dec 2026 (Stuart 15:49): no ready-made routes. Take every page's pre/ folder off the published data, so no phone picks up an old one."""
+    gone = []
+    for d in sorted(glob.glob(os.path.join(pub, '*', 'pre'))):
+        if os.path.isdir(d): shutil.rmtree(d); gone.append(os.path.basename(os.path.dirname(d)))
+    if gone: print('ready-made routes switched off: pre/ taken off', ', '.join(gone))
+    return gone
+
 def do_family(pub, new, fam):
     models = families.FAMILIES[fam]
     areas = sorted(d for d in os.listdir(new) if os.path.isfile(os.path.join(new, d, 'pack', 'pack.json')))
@@ -215,11 +227,12 @@ def do_family(pub, new, fam):
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
             del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept
     reordered = normalise_all(pub)   # 11 Dec 2026: every published pack in the fixed order, whichever family publishes
+    reordered = drop_pre(pub) + list(reordered or [])   # 11 Dec 2026 (Stuart 15:49): old pre/ folders off, even when nothing else is new
     if not use and not reordered:   # 10 Dec 2026: nothing new (an hourly MARS try, a run already published): publish nothing, so no pre-routes or copy follow
         print(f'nothing new from {fam}: nothing published'); sys.exit(3)
     if not use:
         st = merge_status(pub, [], None, ()); json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
-        print('nothing new from', fam, 'but the layer order was put right: published'); return reordered
+        print('nothing new from', fam, 'but old pre-routes taken off or the layer order put right: published'); return reordered
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'keep_old_layers.py'), pub, new], env=dict(os.environ, FS_ONLY=','.join(models + (['overview'] if fam == 'ecmwf' else []))))
     if r.returncode: print('keep_old_layers failed: nothing published'); sys.exit(1)
     for a in use:
@@ -228,7 +241,6 @@ def do_family(pub, new, fam):
         shutil.rmtree(os.path.join(pub, a, 'pack'), ignore_errors=True)
         os.makedirs(os.path.join(pub, a), exist_ok=True); shutil.copytree(os.path.join(new, a, 'pack'), os.path.join(pub, a, 'pack'))
         normalise_order(os.path.join(pub, a, 'pack', 'pack.json'))   # keep_old_layers appends what it carries: back to the fixed order
-        mark_older(pub, a)
     parts = sorted(glob.glob(os.path.join(new, 'status-*.json')))
     st = merge_status(pub, parts, fam, models)
     json.dump(st, open(os.path.join(pub, 'status.json'), 'w'), indent=1)
@@ -281,6 +293,7 @@ def stale_pages(pub, pages):
 
 if __name__ == '__main__':
     mode = sys.argv[1]
+    if mode == 'pre': sys.exit('ready-made routes are switched off (Stuart 11 Dec 2026 15:49): pre-routes not published')
     if mode in ('family', 'pre'):
         before = set(check_tides(sys.argv[2], quiet=True))   # the tide faults already published, if any
         if mode == 'family': do_family(sys.argv[2], sys.argv[3], sys.argv[4])

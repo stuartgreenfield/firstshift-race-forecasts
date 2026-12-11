@@ -138,11 +138,7 @@ jobs:
         run: |
           ls new 2>/dev/null || { echo "::error::no area built anything"; exit 1; }
           bash tools/publish_lease.sh "$SITE_OUT" family new "${{ inputs.family }}"
-      - name: Pre-routes on the new forecasts (their own workflow; a newer publish replaces one still waiting)
-        if: inputs.dry_run != true && steps.pub.outputs.changed == '1'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run preroute-family.yml --ref "${{ github.ref_name }}" -f why="after ${{ inputs.family }}" || echo "::warning::pre-routes not started"
+      # 11 Dec 2026 (Stuart 15:49, 15:54): no ready-made routes (pre-routes); the pre-route workflow is gone and every publish takes old pre/ off.
 
   # Copy into Race after this publish (plan: "after each packer publish"). OFF until the switch: only on main and only when the repository
   # variable FAMILIES_RACE is "on" (Stuart's go). One copy at a time; GitHub keeps only the newest waiting, so a burst of publishes makes

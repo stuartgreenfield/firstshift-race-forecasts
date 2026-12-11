@@ -189,7 +189,7 @@ jobs:
 
   preroute:
     needs: publish
-    if: needs.publish.result == 'success'
+    if: false   # 11 Dec 2026 (Stuart 15:49, 15:54): ready-made routes (pre-routes) switched off
     runs-on: ubuntu-latest
     # Stage 1 (8 Dec 2026): 60 to 50 minutes; each pre-route keeps its own step limit (20 to 40) inside it.
     timeout-minutes: 50
@@ -272,8 +272,8 @@ jobs:
         with:
           pattern: pre-*
           path: pre
-      - name: Lay every race's pre-routes over the forecasts, only those built on these forecasts
-        run: python3 scripts/premerge.py site pre | tee premerge.txt
+      - name: No ready-made routes (Stuart 11 Dec 2026 15.49), so any pre folder is taken off
+        run: rm -rf site/*/pre
       # Stuart 8 Dec 2026 13:29 ("agree go for first"): status.json "built" moves on to the time the pre-routes were added, so the copy into
       # Race (race_refresh.sh compares "built" only) takes this second publish too; the forecasts' own time stays in "forecasts_built".
       # The app reads each area's pack/pack.json "built" (unchanged here), so its forecast time, offline downloads and pre-route match are untouched.
