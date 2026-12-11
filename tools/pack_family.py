@@ -131,6 +131,25 @@ def normalise_all(pub):
     if fixed: print('layer order put right (tides nwscur, ibicur, mars first) in:', ', '.join(fixed))
     return fixed
 
+MAIN_TIDE = ('nwscur', 'ibicur', 'glocur')   # an area's FIRST tide layer must be one of these (11 Dec 2026 P0; MARS covers only the Channel Islands)
+def check_tides(pub):
+    """Stuart 11 Dec 2026 07:58: "the app had to have tide data in all areas at all times". Refuse a publish in which any area has no tide
+    layer, a first tide layer that is not a main tidal stream, or a first tide file missing. Returns the faults (empty when all is well)."""
+    bad = []
+    for a in sorted(os.listdir(pub)):
+        p = os.path.join(pub, a, 'pack', 'pack.json'); j = load(p)
+        if not j: continue
+        tides = [l for l in j.get('layers', []) if l.get('kind') == 'tide']
+        if not tides: bad.append(f'{a}: no tide layer'); continue
+        t = tides[0]
+        if t.get('id') not in MAIN_TIDE: bad.append(f'{a}: first tide layer is {t.get("id")}, not a main tidal stream'); continue
+        for v in ('full', 'lite'):
+            f = (t.get(v) or {}).get('file')
+            if f and not os.path.isfile(os.path.join(pub, a, 'pack', f)): bad.append(f'{a}: {t["id"]} {v} file {f} missing')
+    for b in bad: print('::error::TIDE CHECK:', b)
+    if not bad: print('tide check: every area has a main tidal stream first')
+    return bad
+
 def pack_built(pub, page):
     pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; return pk.get('built') or pk.get('t0')
 
@@ -232,7 +251,10 @@ def stale_pages(pub, pages):
 
 if __name__ == '__main__':
     mode = sys.argv[1]
-    if mode == 'family': do_family(sys.argv[2], sys.argv[3], sys.argv[4])
-    elif mode == 'pre': do_pre(sys.argv[2], sys.argv[3])
+    if mode in ('family', 'pre'):
+        if mode == 'family': do_family(sys.argv[2], sys.argv[3], sys.argv[4])
+        else: do_pre(sys.argv[2], sys.argv[3])
+        if check_tides(sys.argv[2]): print('::error::publish REFUSED: the last good forecasts stay published'); sys.exit(1)
+    elif mode == 'tidecheck': sys.exit(1 if check_tides(sys.argv[2]) else 0)
     elif mode == 'stale': print(' '.join(stale_pages(sys.argv[2], sys.argv[3:])))
     else: sys.exit('mode: family, pre or stale')
