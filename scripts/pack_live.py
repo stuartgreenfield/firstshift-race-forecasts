@@ -73,7 +73,9 @@ def add(kind, k, name, note, keys, sc, sp, ev):
         if full['bytes'] < 18e6 or fsp >= 4: break
         fsp += 1
     if fsp > 1: print(k, 'full thinned by', fsp)
+    sp = max(sp, fsp)   # 11 Dec 2026 (Stuart 10:30): the phone ("lite") file is never finer, so never larger, than the computer ("full") one
     la, lo, h, f = thin(z, keys, sp, ev); lite = pack_layer(k, 'lite', la, lo, h, f, sc, cell(la, lo))
+    if lite['bytes'] > full['bytes']: lite = full; print(k, 'lite would be larger than full: the full file is used for both')
     run = time.strftime('%HZ %a %d %b', time.gmtime(float(z['t0']))); runs[k] = run
     layers.append(dict(kind=kind, id=k, name=name, note=note + ', run ' + run, full=full, lite=lite, run_t0=float(z['t0']), recv=RECV.get(k, {}).get('at'), latest=RECV.get(k, {}).get('latest'), newest=RECV.get(k, {}).get('newest')))
 
