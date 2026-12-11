@@ -523,6 +523,13 @@ def zarr_geo(url, vars_, step_hours=1):
 CM = 'https://s3.waw3-1.cloudferro.com'
 # Copernicus global ocean, 1/12 degree, hourly (21 Nov 2026, Sydney Hobart, F114): the ocean current (uo, vo, the East Australian
 # Current) plus the tidal stream (utide, vtide); the wave drift in the merged total is left out, as a yacht does not ride with it
+IFREMER = {   # id: (dataset on tds1.ifremer.fr, its area s, n, w, e from the dataset itself on 11 Dec 2026, read step in grid cells)
+    'mars':  ('MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE', (48.45, 50.10, -4.21, -0.50), 2),
+    'mane':  ('MARC-MANE250-L1_MARS2D-FOR_FULL_TIME_SERIE', (49.20, 51.30, -1.00, 2.75), 2),
+    'mfin':  ('MARC-FINIS250-L1_MARS2D-FOR_FULL_TIME_SERIE', (47.34, 49.03, -5.63, -3.66), 2),
+    'msbz':  ('MARC-SUDBZH250-L1_MARS2D-FOR_FULL_TIME_SERIE', (46.78, 47.93, -4.23, -1.96), 2),
+    'manga': ('MARC-MANGA700-L1_MARS2D-FOR_FULL_TIME_SERIE', (43.28, 52.01, -5.73, 4.18), 1),
+}
 GLOCUR = f'{CM}/mdl-arco-geo-015/arco/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/geoChunked.zarr'
 SOURCES = {
     'nwscur': (f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_PHY_004_013/cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i_202511/timeChunked.zarr', ['uo', 'vo']),
@@ -628,24 +635,27 @@ if __name__ == '__main__':
             for m in range(NM): save(f'e{m + 1:02d}', u=np.array(U[m]), v=np.array(V[m]), hours=hrs, lat=lat, lon=lon)
             save(s, hours=hrs, members=np.array(NM))
             print('ens', len(hrs), 'steps', NM, 'members')
-        elif s == 'mars':   # Ifremer MARS2D western Channel, 250 m tidal streams (Licence Ouverte), read at 500 m round the Channel Islands and Cherbourg
+        elif s in IFREMER:   # Ifremer MARS2D tidal streams (Licence Ouverte; 700 m model licence to confirm). 11 Dec 2026 (Stuart 10:12):
+            # Western Channel 250 m over its full area (was a Channel Islands box), Eastern Channel, Finistere and South Brittany 250 m, read at
+            # 500 m; Channel and Biscay 700 m read at 700 m. Each cut to this area (0.3 degrees round it) where the model reaches.
             import netCDF4
-            ds = netCDF4.Dataset('https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE')
-            tv = ds.variables['time']; n = tv.shape[0]; tt = tv[n - 600:]
+            name, (ds_, dn_, dw_, de_), st = IFREMER[s]
+            ds = netCDF4.Dataset('https://tds1.ifremer.fr/thredds/dodsC/' + name)
+            tv = ds.variables['time']; n = tv.shape[0]; tt = tv[max(0, n - 600):]; n0 = n - len(tt)
             tsec = netCDF4.num2date(tt, tv.units, only_use_cftime_datetimes=False)
             tsec = np.array([np.datetime64(x.strftime('%Y-%m-%dT%H:%M:%S')).astype('datetime64[s]').astype(float) for x in tsec])
             want = [T0 + h * 3600 for h in HOURS]; idx = []; hrs = []
             for h, w in zip(HOURS, want):
                 k = int(np.argmin(np.abs(tsec - w)))
-                if abs(tsec[k] - w) < 600: idx.append(n - 600 + k); hrs.append(h)
+                if abs(tsec[k] - w) < 600: idx.append(n0 + k); hrs.append(h)
             la_all = ds.variables['latitude'][:, 0]; lo_all = ds.variables['longitude'][0, :]
-            b = dict(s=max(BOX['s'], 48.6), n=min(BOX['n'], 50.0), w=max(BOX['w'], -3.3), e=min(BOX['e'], -1.2))
-            iy = np.where((la_all >= b['s']) & (la_all <= b['n']))[0][::2]; ix = np.where((lo_all >= b['w']) & (lo_all <= b['e']))[0][::2]
-            if not len(idx) or not len(iy) or not len(ix): raise SystemExit('mars: no overlap with this area or time')
+            b = dict(s=max(BOX['s'] - .3, ds_), n=min(BOX['n'] + .3, dn_), w=max(BOX['w'] - .3, dw_), e=min(BOX['e'] + .3, de_))
+            iy = np.where((la_all >= b['s']) & (la_all <= b['n']))[0][::st]; ix = np.where((lo_all >= b['w']) & (lo_all <= b['e']))[0][::st]
+            if not len(idx) or len(iy) < 2 or len(ix) < 2: raise SystemExit(f'{s}: no overlap with this area or time')
             U = []; V = []
             for k in idx:
-                u = ds.variables['U'][k, iy[0]:iy[-1] + 1:2, ix[0]:ix[-1] + 1:2]; v = ds.variables['V'][k, iy[0]:iy[-1] + 1:2, ix[0]:ix[-1] + 1:2]
-                U.append(np.ma.filled(u.astype('f4'), np.nan)); V.append(np.ma.filled(v.astype('f4'), np.nan)); print('mars', k, end=' | ', flush=True)
+                u = ds.variables['U'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st]; v = ds.variables['V'][k, iy[0]:iy[-1] + 1:st, ix[0]:ix[-1] + 1:st]
+                U.append(np.ma.filled(u.astype('f4'), np.nan)); V.append(np.ma.filled(v.astype('f4'), np.nan)); print(s, k, end=' | ', flush=True)
             save(s, u=np.array(U), v=np.array(V), hours=np.array(hrs), lat=np.asarray(la_all[iy], 'f8'), lon=np.asarray(lo_all[ix], 'f8'))
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'])

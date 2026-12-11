@@ -15,7 +15,7 @@ FAMILIES = {
     'dwd':         ['icon'],
     'meteofrance': ['arome', 'arpege'],
     'copernicus':  ['nwscur', 'ibicur', 'nwswav', 'glocur'],
-    'mars':        ['mars'],
+    'mars':        ['mars', 'mane', 'mfin', 'msbz', 'manga'],   # Ifremer (11 Dec 2026: all its MARS2D tidal models)
 }
 HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area
 PER_AREA = HEAVY | {'metoffice'}   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec)

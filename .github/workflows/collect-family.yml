@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site' }}   # since the switch of 10 Dec 2026 14:02; was site-v2
+  SITE_OUT: ${{ vars.FAMILIES_SITE || (github.ref_name == 'main' && 'site' || 'site-v2') }}   # since the switch of 10 Dec 2026 14:02; was site-v2
 
 jobs:
   plan:

@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
-          SITE_OUT: ${{ vars.FAMILIES_SITE || 'site' }}   # since the switch of 10 Dec 2026 14:02
+          SITE_OUT: ${{ vars.FAMILIES_SITE || (github.ref_name == 'main' && 'site' || 'site-v2') }}   # since the switch of 10 Dec 2026 14:02
           LOOP_MINUTES: ${{ inputs.loop_minutes }}
           DRY: ${{ inputs.dry_run && '1' || '' }}
         run: python3 tools/dispatch.py

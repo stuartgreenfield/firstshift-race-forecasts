@@ -83,7 +83,7 @@ def _family_last(fam, models, status):
     if f.get('published'): return float(f['published'])
     ats = [float(v.get('at') or 0) for k, v in (status.get('received') or {}).items() if k in models and isinstance(v, dict)]
     return max(ats) if ats else 0.0
-REGIONAL = {'ukv', 'ukvl', 'ukvh', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mars'}   # as build.py
+REGIONAL = {'ukv', 'ukvl', 'ukvh', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwswav', 'mars', 'mane', 'mfin', 'msbz', 'manga'}   # as build.py
 def area_needs():
     """{area: (hours of forecast it needs, in European waters)}, as build.py works them out; areas switched off left out."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); out = {}

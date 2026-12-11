@@ -124,7 +124,7 @@ def same_files(pub, new, area, layer):
 # (scripts/pack_live.py): winds, then tides nwscur, ibicur, mars, glocur, then waves, weather, ensemble, depth last. Stage 2 had put the
 # publishing family's layers first (MARS first in the Channel on 11 Dec: no tide arrows).
 CANON = ['ukv', 'ukvl', 'ukvh', 'ecmwf', 'gfs', 'aifs', 'mog', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'mars', 'glocur',
-         'nwswav', 'ecwav', 'ecmet'] + [f'e{i:02d}' for i in range(1, 11)]
+         'mane', 'mfin', 'msbz', 'manga', 'nwswav', 'ecwav', 'ecmet'] + [f'e{i:02d}' for i in range(1, 11)]
 def _rank(i, l):
     if l.get('id') in CANON: return (0, CANON.index(l['id']), i)
     if l.get('kind') == 'depth' or l.get('id') == 'emodnet': return (2, 0, i)

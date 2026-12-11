@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_OUT: ${{ vars.FAMILIES_SITE || 'site' }}   # since the switch of 10 Dec 2026 14:02; was site-v2
+  SITE_OUT: ${{ vars.FAMILIES_SITE || (github.ref_name == 'main' && 'site' || 'site-v2') }}   # since the switch of 10 Dec 2026 14:02; was site-v2
 
 jobs:
   prep:
@@ -65,7 +65,7 @@ jobs:
               j = json.load(open(p)); n = len(j.get('layers', []))
               # 11 Dec 2026: and MARS (Channel Islands only), so the router can never take it as the tide for a whole course;
               # the tides it can use are then nwscur, ibicur, glocur in that order (the packer's fixed order)
-              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh', 'mars')]
+              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh', 'mars', 'mane', 'mfin', 'msbz', 'manga')]
               if len(j['layers']) != n: json.dump(j, open(p, 'w')); print(p, 'hid', n - len(j['layers']), 'layers')
           EOF
       - uses: actions/upload-artifact@v4
