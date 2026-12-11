@@ -63,7 +63,9 @@ jobs:
           import glob, json
           for p in glob.glob('site/*/pack/pack.json'):
               j = json.load(open(p)); n = len(j.get('layers', []))
-              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh')]
+              # 11 Dec 2026: and MARS (Channel Islands only), so the router can never take it as the tide for a whole course;
+              # the tides it can use are then nwscur, ibicur, glocur in that order (the packer's fixed order)
+              j['layers'] = [l for l in j.get('layers', []) if l.get('id') not in ('ukvl', 'ukvh', 'mars')]
               if len(j['layers']) != n: json.dump(j, open(p, 'w')); print(p, 'hid', n - len(j['layers']), 'layers')
           EOF
       - uses: actions/upload-artifact@v4

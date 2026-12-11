@@ -168,12 +168,24 @@ def check_tides(pub, quiet=False):
 def pack_built(pub, page):
     pk = load(os.path.join(pub, page, 'pack', 'pack.json'), {}) or {}; return pk.get('built') or pk.get('t0')
 
+def pre_tide_bad(ix):
+    """11 Dec 2026 (TOOLS FIXES 09:50): the tide model in each pre-route key (third item of the key); a set routed on anything but a main
+    tidal stream (MARS covers only the Channel Islands) is wrong outside that box and is never published or kept."""
+    bad = set()
+    for k in (ix.get('files') or {}):
+        try: t = json.loads(k)[2]
+        except Exception: continue
+        if t and t not in MAIN_TIDE: bad.add(t)
+    return sorted(bad)
+
 def mark_older(pub, page):
     """Stuart 9 Dec 2026 10:10 ("Keep older pre-routes, marked"): when a page's pack changes, its pre-routes stay until new ones arrive,
     marked: 'older' true and 'pack_built' the pack now published. Their own 'built' (the pack they were routed on) is never changed, so an
     app that matches 'built' to the pack ignores them until it knows the mark (TOOLS)."""
     p = os.path.join(pub, page, 'pre', 'routes.json'); ix = load(p)
     if not ix: return
+    if pre_tide_bad(ix):
+        shutil.rmtree(os.path.join(pub, page, 'pre')); print(page, 'pre-routes taken off: routed with tide', ', '.join(pre_tide_bad(ix))); return
     b = pack_built(pub, page)
     if ix.get('built') == b: ix.pop('older', None); ix.pop('pack_built', None)
     else:
@@ -231,6 +243,7 @@ def do_pre(pub, pre):
         page = os.path.basename(os.path.dirname(d))
         ix = load(os.path.join(d, 'routes.json'))
         if not ix: print('skipped', d); continue
+        if pre_tide_bad(ix): print('not used (routed with tide', ', '.join(pre_tide_bad(ix)) + '):', d); continue
         g = got.setdefault(page, {}).setdefault(ix.get('built'), {'built': ix.get('built'), 'at': ix.get('at'), 'files': {}, 'logs': []})
         for k, f in (ix.get('files') or {}).items():
             if os.path.isfile(os.path.join(d, f)): g['files'][k] = (d, f)
