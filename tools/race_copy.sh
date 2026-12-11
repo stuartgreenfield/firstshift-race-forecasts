@@ -1,0 +1,80 @@
+#!/bin/bash
+# Copy the newest published forecasts (branch "site" of this repository) into Race's sites, through TOOLS's race_refresh.sh
+# (in race/, a clone of firstshift-race made by the workflow). Run in the checkout of firstshift-race-forecasts:
+#   RACE_ONLY="live test" bash tools/race_copy.sh
+#
+# 11 Dec 2026 (Stuart 12:47 go for UKV long and UKV latest; 12:5x "Test now, live later"): a layer the LIVE app's code does not
+# know is left out of the LIVE copy only. Release 105 (live on 11 Dec) fails to open Layers on a model id it has never heard of
+# (TOOLS FIXES fe56960 fixed that for later releases). So: for each id in HOLD_LIVE (default ukvl ukvh), if the live branch's pages
+# do not name it, the live copy is made from a version of the published forecasts without that layer. Once a release that knows
+# the layer goes live, its pages name it and the live copy takes it with no change here. The test copy always gets everything.
+# RACE_COPY_DRY=1: build and check the live version, print what would be copied, copy nothing.
+set -e
+SRC=$PWD; BRANCHES=${RACE_ONLY:-live test}; HOLD=${HOLD_LIVE-ukvl ukvh}
+git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
+[ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
+git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
+
+copy() {   # $1 branch, $2 source checkout
+  if [ "$RACE_COPY_DRY" = 1 ]; then echo "$1: DRY, would copy from $2 ($(git -C "$2" rev-parse --short origin/site))"; return 0; fi
+  RACE_ONLY="$1" bash race/tools/race_refresh.sh "$2"
+}
+
+live_copy() {   # the live copy, without the layers live's code does not know. Every step checked: on any fault, return 1 (the test copy still runs)
+  local OUT="" FILES="" RE="" L P NEWB TREE C id
+  for id in $HOLD; do
+    # the live pages name the id (as a quoted string in their app scripts) only once their code knows the layer
+    if git -C race grep -q -E "[\"']$id[\"']" origin/live -- '*/app*.js' 2>/dev/null; then echo "live: its code knows $id, copied as published"
+    else OUT="$OUT $id"; fi
+  done
+  OUT=$(echo $OUT)
+  if [ -n "$OUT" ]; then
+    RE=$(echo "$OUT" | sed 's/ /|/g')
+    FILES=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($RE)-[^/]+$")
+  fi
+  if [ -z "$FILES" ]; then copy live "$SRC"; return $?; fi
+  echo "live: its code does not know $OUT: left out of the live copy ($(echo "$FILES" | wc -l) files)"
+  # a version of the published forecasts without those layers, made inside this repository (nothing is pushed anywhere)
+  L=${RUNNER_TEMP:-/tmp}/race-live-src; rm -rf "$L" "$L.git" "$L.index"
+  export GIT_INDEX_FILE="$L.index"
+  git -C "$SRC" read-tree origin/site || return 1
+  echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
+  for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
+    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" python3 -c '
+import json, os, sys
+m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
+m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and l.get("id") in hold)]
+for k in hold: (m.get("runs") or {}).pop(k, None)
+sys.stdout.write(json.dumps(m, separators=(",", ":")))' | git -C "$SRC" hash-object -w --stdin) || return 1
+    git -C "$SRC" update-index --cacheinfo 100644,"$NEWB","$P" || return 1
+  done
+  TREE=$(git -C "$SRC" write-tree) || return 1; unset GIT_INDEX_FILE; rm -f "$L.index"
+  C=$(GIT_AUTHOR_NAME="FirstShift Race forecasts" GIT_AUTHOR_EMAIL=forecasts@users.noreply.github.com GIT_COMMITTER_NAME="FirstShift Race forecasts" GIT_COMMITTER_EMAIL=forecasts@users.noreply.github.com git -C "$SRC" commit-tree "$TREE" -p origin/site -m "site for Race live: without $OUT (live code does not know them)") || return 1
+  # a local repository that shares this one's objects (no copying), its branch "site" = that version, and a clone of it as the source
+  git init -q --bare "$L.git" || return 1
+  echo "$(cd "$SRC" && git rev-parse --path-format=absolute --git-common-dir)/objects" > "$L.git/objects/info/alternates"
+  git -C "$L.git" update-ref refs/heads/site "$C" || return 1
+  git clone -q --shared --no-checkout "$L.git" "$L" || return 1
+  # checks before copying: no held layer in any live pack, layers left, same status.json, no held files
+  for P in $(git -C "$L" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
+    git -C "$L" show "origin/site:$P" | HOLD="$OUT" python3 -c '
+import json, os, sys
+m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split()); ids = [l.get("id") for l in m["layers"] if isinstance(l, dict)]
+bad = hold & set(ids)
+if bad or not ids: sys.exit("live version still has " + str(bad) if bad else "live version has no layers")' || { echo "live: the live version of $P failed its check"; return 1; }
+  done
+  [ "$(git -C "$L" show origin/site:status.json)" = "$(git -C "$SRC" show origin/site:status.json)" ] || { echo "live: status.json differs"; return 1; }
+  if git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)-"; then echo "live: held files still present"; return 1; fi
+  copy live "$L"
+}
+
+RC=0
+# the test copy first, so a fault in the live copy never holds up the test site (Stuart: keeping the test site working comes first)
+for B in $(for b in $BRANCHES; do [ "$b" = live ] || echo "$b"; done) $(for b in $BRANCHES; do [ "$b" = live ] && echo live; done); do
+  if [ "$B" = live ] && [ -n "$HOLD" ]; then
+    live_copy || { echo "live: not refreshed, the live copy without the new layers failed (see above)"; RC=1; }
+  else
+    copy "$B" "$SRC" || RC=1
+  fi
+done
+exit $RC

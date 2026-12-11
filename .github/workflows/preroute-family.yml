@@ -169,7 +169,7 @@ jobs:
           git -C race config user.name "FirstShift Race forecasts"; git -C race config user.email "forecasts@users.noreply.github.com"
           git config --global user.name "FirstShift Race forecasts"; git config --global user.email "forecasts@users.noreply.github.com"
           set +e
-          OUT=$(RACE_ONLY="$RACE_BRANCHES" bash race/tools/race_refresh.sh "$PWD" 2>&1); RC=$?
+          OUT=$(RACE_ONLY="$RACE_BRANCHES" bash tools/race_copy.sh 2>&1); RC=$?   # 11 Dec 2026: race_refresh.sh through race_copy.sh, which leaves out of the LIVE copy any layer live's code does not know (ukvl, ukvh)
           set -e
           echo "$OUT"
           if [ $RC -ne 0 ] || echo "$OUT" | grep -q "not refreshed"; then echo "::error::Race's forecasts were NOT copied ($RACE_BRANCHES)"; exit 1; fi
