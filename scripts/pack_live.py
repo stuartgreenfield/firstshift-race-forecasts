@@ -24,8 +24,9 @@ now_h = (time.time() - T0) / 3600
 h0 = max(0, int(np.floor(now_h - 1))); h1 = int(static['course'].get('hours', 48))
 print('window', h0, h1, 'hours after', time.strftime('%Y-%m-%d %H:%MZ', time.gmtime(T0)))
 
-def pack_layer(lid, v, la, lo, hours, fields, scale, cell_nm):
-    keep = [i for i, h in enumerate(hours) if h0 - 3 <= h <= h1 + 3]
+def pack_layer(lid, v, la, lo, hours, fields, scale, cell_nm, lo_h=None):
+    lo_h = h0 - 3 if lo_h is None else lo_h   # 12 Dec 2026: tide layers pass the start of their model run (see add)
+    keep = [i for i, h in enumerate(hours) if lo_h <= h <= h1 + 3]
     hours = [float(hours[i]) for i in keep]
     LA, LO = np.meshgrid(la, lo, indexing='ij'); ins = excess(LA, LO) <= cell_nm * 1.5
     rows = []; n = 0
@@ -66,15 +67,20 @@ def add(kind, k, name, note, keys, sc, sp, ev):
     z = load(k)
     if z is None: print('skip', k); return
     cell = lambda la, lo: max(abs(la[1] - la[0]) * 60, abs(lo[1] - lo[0]) * 60 * K)
+    # 12 Dec 2026 (Stuart 08:51 "Tide doesn't start until half way through race"; his go 10:5x "Yes, fix on test now"): a tide
+    # layer is kept from the start of its model run (00Z or 12Z), not only from 4 h before this packing. Copernicus is packed
+    # every hour, so its first hour crept forward through the day (05Z at 10:24 on 12 Dec) while the wind still began at 00Z:
+    # a route or replay starting earlier had no tide until then. Wind layers keep the old window.
+    lo_h = min(h0 - 3, (float(z['t0']) - T0) / 3600) if kind == 'tide' else None
     fsp = 1
     while True:   # long races: thin the full layer until it fits comfortably under the host's 25 MiB per file
         la_, lo_, h_, f_ = thin(z, keys, fsp, 1)
-        full = pack_layer(k, 'full', la_, lo_, h_, f_, sc, cell(la_, lo_))
+        full = pack_layer(k, 'full', la_, lo_, h_, f_, sc, cell(la_, lo_), lo_h)
         if full['bytes'] < 18e6 or fsp >= 4: break
         fsp += 1
     if fsp > 1: print(k, 'full thinned by', fsp)
     sp = max(sp, fsp)   # 11 Dec 2026 (Stuart 10:30): the phone ("lite") file is never finer, so never larger, than the computer ("full") one
-    la, lo, h, f = thin(z, keys, sp, ev); lite = pack_layer(k, 'lite', la, lo, h, f, sc, cell(la, lo))
+    la, lo, h, f = thin(z, keys, sp, ev); lite = pack_layer(k, 'lite', la, lo, h, f, sc, cell(la, lo), lo_h)
     if lite['bytes'] > full['bytes']: lite = full; print(k, 'lite would be larger than full: the full file is used for both')
     run = time.strftime('%HZ %a %d %b', time.gmtime(float(z['t0']))); runs[k] = run
     layers.append(dict(kind=kind, id=k, name=name, note=note + ', run ' + run, full=full, lite=lite, run_t0=float(z['t0']), recv=RECV.get(k, {}).get('at'), latest=RECV.get(k, {}).get('latest'), newest=RECV.get(k, {}).get('newest')))
