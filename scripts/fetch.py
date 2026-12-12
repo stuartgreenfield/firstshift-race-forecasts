@@ -12,6 +12,10 @@ RUN = _run[:8], _run[8:10]
 T0 = np.datetime64(f'{_run[:4]}-{_run[4:6]}-{_run[6:8]}T{_run[8:10]}:00').astype('datetime64[s]').astype(float)
 HOURS_LONG = list(range(0, int(os.environ.get('FS_HOURS', '48')) + 1))   # the global models (ECMWF, AIFS, GFS) run out to 10 days and more
 HOURS = [h for h in HOURS_LONG if h <= 144]                                  # the regional models and tides stop well short of that
+# 12 Dec 2026 (Stuart 09:5x via TOOLS, "Forecasts keep past tide"): tide layers also carry the hours BEFORE the run, so a race that started
+# up to a day and a half ago has tidal stream from its start. Copernicus and Ifremer keep their past analyses beside the forecast.
+TIDE_PAST = int(os.environ.get('FS_TIDE_PAST', '36'))
+HOURS_TIDE = list(range(-TIDE_PAST, 0)) + HOURS
 if os.environ.get('FS_BOX'):
     _b = [float(x) for x in os.environ['FS_BOX'].split(',')]; BOX = dict(s=_b[0], n=_b[1], w=_b[2], e=_b[3])
 OUT = os.environ.get('FS_DATA', os.path.join(os.path.dirname(__file__), 'data')); os.makedirs(OUT, exist_ok=True)
@@ -418,7 +422,7 @@ def regrid_mo(S, D, grid, res):
 
 
 # ---------- Copernicus Marine public zarr ----------
-def zarr(url, vars_, step_hours=1):
+def zarr(url, vars_, step_hours=1, past=False):
     import numcodecs
     md = json.loads(get(url + '/.zmetadata'))['metadata']
     dec = lambda b, dt: np.frombuffer(numcodecs.Blosc().decode(b), dtype=dt)
@@ -443,7 +447,8 @@ def zarr(url, vars_, step_hours=1):
     tu = md['time/.zattrs'].get('units', '')
     if tu.startswith('hours'): times = times * 3600 + np.datetime64(tu.split('since ')[1][:19]).astype('datetime64[s]').astype(float)
     elif tu.startswith('minutes'): times = times * 60 + np.datetime64(tu.split('since ')[1][:19]).astype('datetime64[s]').astype(float)
-    want = T0 + np.array(HOURS[::step_hours]) * 3600
+    want = T0 + np.array((HOURS_TIDE if past else HOURS)[::step_hours]) * 3600
+    want = np.array([w for w in want if np.min(np.abs(times - w)) <= 1800])   # 12 Dec 2026: only the hours the store really holds
     idx = [int(np.argmin(np.abs(times - w))) for w in want]
     iy = np.where((lat >= BOX['s']) & (lat <= BOX['n']))[0]; ix = np.where((lon >= BOX['w']) & (lon <= BOX['e']))[0]
     out = {}
@@ -475,7 +480,7 @@ def zarr(url, vars_, step_hours=1):
     return out, (want - T0) / 3600, lat[iy], lon[ix]
 
 
-def zarr_geo(url, vars_, step_hours=1):
+def zarr_geo(url, vars_, step_hours=1, past=False):
     """The same as zarr() for Copernicus's map-chunked copies (geoChunked: a long run of hours in each small square of the map), for a
     large area with many hours, where the hour-by-hour copy would fetch the same big map tiles over and over (21 Nov 2026, F114)."""
     import numcodecs
@@ -487,7 +492,8 @@ def zarr_geo(url, vars_, step_hours=1):
     lat = coord('latitude'); lon = coord('longitude'); times = coord('time')
     tu = md['time/.zattrs'].get('units', '')
     if tu.startswith('hours'): times = times * 3600 + np.datetime64(tu.split('since ')[1][:19]).astype('datetime64[s]').astype(float)
-    want = T0 + np.array(HOURS[::step_hours]) * 3600
+    want = T0 + np.array((HOURS_TIDE if past else HOURS)[::step_hours]) * 3600
+    want = np.array([w for w in want if np.min(np.abs(times - w)) <= 1800])   # 12 Dec 2026: only the hours the store really holds
     idx = np.array([int(np.argmin(np.abs(times - w))) for w in want])
     iy = np.where((lat >= BOX['s']) & (lat <= BOX['n']))[0]; ix = np.where((lon >= BOX['w']) & (lon <= BOX['e']))[0]
     out = {}
@@ -634,8 +640,8 @@ if __name__ == '__main__':
             tv = ds.variables['time']; n = tv.shape[0]; tt = tv[n - 600:]
             tsec = netCDF4.num2date(tt, tv.units, only_use_cftime_datetimes=False)
             tsec = np.array([np.datetime64(x.strftime('%Y-%m-%dT%H:%M:%S')).astype('datetime64[s]').astype(float) for x in tsec])
-            want = [T0 + h * 3600 for h in HOURS]; idx = []; hrs = []
-            for h, w in zip(HOURS, want):
+            want = [T0 + h * 3600 for h in HOURS_TIDE]; idx = []; hrs = []   # 12 Dec 2026: past hours too (Stuart, past tide)
+            for h, w in zip(HOURS_TIDE, want):
                 k = int(np.argmin(np.abs(tsec - w)))
                 if abs(tsec[k] - w) < 600: idx.append(n - 600 + k); hrs.append(h)
             la_all = ds.variables['latitude'][:, 0]; lo_all = ds.variables['longitude'][0, :]
@@ -648,10 +654,10 @@ if __name__ == '__main__':
                 U.append(np.ma.filled(u.astype('f4'), np.nan)); V.append(np.ma.filled(v.astype('f4'), np.nan)); print('mars', k, end=' | ', flush=True)
             save(s, u=np.array(U), v=np.array(V), hours=np.array(hrs), lat=np.asarray(la_all[iy], 'f8'), lon=np.asarray(lo_all[ix], 'f8'))
         elif s == 'glocur':
-            o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'])
+            o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)
         elif s in SOURCES:
-            url, vs = SOURCES[s]; o, h, la, lo = zarr(url, vs)
+            url, vs = SOURCES[s]; o, h, la, lo = zarr(url, vs, past=s in ('nwscur', 'ibicur'))
             if s.endswith('cur'): save(s, u=o['uo'], v=o['vo'], hours=h, lat=la, lon=lo)
             else: save(s, hs=o['VHM0'], dir=o['VMDR'], tp=o['VTPK'], hours=h, lat=la, lon=lo)
         elif s == 'bathy':

@@ -71,7 +71,8 @@ def add(kind, k, name, note, keys, sc, sp, ev):
     # layer is kept from the start of its model run (00Z or 12Z), not only from 4 h before this packing. Copernicus is packed
     # every hour, so its first hour crept forward through the day (05Z at 10:24 on 12 Dec) while the wind still began at 00Z:
     # a route or replay starting earlier had no tide until then. Wind layers keep the old window.
-    lo_h = min(h0 - 3, (float(z['t0']) - T0) / 3600) if kind == 'tide' else None
+    # 12 Dec 2026 later (Stuart, "Forecasts keep past tide", 24 to 36 h): and back to 36 h before now, from the past hours fetched.
+    lo_h = min(h0 - 3, (float(z['t0']) - T0) / 3600, np.floor(now_h) - float(os.environ.get('FS_TIDE_KEEP', '36'))) if kind == 'tide' else None
     fsp = 1
     while True:   # long races: thin the full layer until it fits comfortably under the host's 25 MiB per file
         la_, lo_, h_, f_ = thin(z, keys, fsp, 1)
