@@ -81,6 +81,8 @@ def add(kind, k, name, note, keys, sc, sp, ev):
         la_, lo_, h_, f_ = thin(z, keys, fsp, 1)
         full = pack_layer(k, 'full', la_, lo_, h_, f_, sc, cell(la_, lo_), lo_h)
         if full['bytes'] < 18e6 or fsp >= 4: break
+        if fsp == 1 and kind != 'tide' and lo_h < h0 - 3:   # never lose detail for the earlier hours: drop them first
+            lo_h = h0 - 3; print(k, 'too big with the hours since its run began: kept from 4 h before now, at full detail'); continue
         fsp += 1
     if fsp > 1: print(k, 'full thinned by', fsp)
     sp = max(sp, fsp)   # 11 Dec 2026 (Stuart 10:30): the phone ("lite") file is never finer, so never larger, than the computer ("full") one
