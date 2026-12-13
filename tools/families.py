@@ -18,7 +18,7 @@ FAMILIES = {
     'mars':        ['mars'],
 }
 HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area
-PER_AREA = HEAVY | {'metoffice'}   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec)
+PER_AREA = HEAVY | {'metoffice', 'copernicus'}   # one job per area (UKV for nine areas on one machine took over 20 minutes in the dry run of 9 Dec); copernicus since 13 Dec 2026: with 36 h of past tide, nine areas on one machine were stopped (out of memory) in 7 of 16 runs on 12 to 13 Dec
 LIMIT = {'ecmwf': 30}   # minutes for each area job (heavy) or the one build job (light), after the shared download (30 at most): ECMWF
 # about 45 to 60 in all (the plan's 45; the area jobs only cut the shared download, 8 to 15 minutes on 9 Dec), every other family 25
 LIGHT_LIMIT = 25
