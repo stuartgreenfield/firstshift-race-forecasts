@@ -14,4 +14,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy netCDF4
-      - run: python3 tools/probe/mars_models.py
+      - run: python3 tools/probe/shom_c2d.py
