@@ -1,0 +1,4 @@
+{
+  "_about": "Models whose source is known to be down: still tried every hour and used as soon as they return, but not counted as STALE (no red run, no warning). Each entry ends by itself on its 'until' date. FORECASTS window, Stuart 15 Dec 2026 15:27 ('B and c'), FORECAST-MARS-OUTAGE-2026-12-15.md.",
+  "mars": {"since": "2026-12-15", "until": "2027-03-01", "why": "Ifremer moving its computers until Feb 2027 (MARC notice 20 Oct 2026); Copernicus NW Shelf covers the Channel Islands meanwhile"}
+}
