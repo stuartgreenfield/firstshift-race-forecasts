@@ -671,7 +671,8 @@ if __name__ == '__main__':
             print('shom: St Malo high waters', len(hws), 'from', time.strftime('%d %H:%MZ', time.gmtime(hws[0][0])) if hws else '-', flush=True)
             U, V, hrs = shom.fields(A, iy, ix, hws, want)
             if not len(hrs): raise SystemExit('shom: no hours with a St Malo high water within 6 h')
-            save(s, u=U, v=V, hours=(np.array(hrs) - T0) / 3600, lat=la_a[iy], lon=lo_a[ix])
+            save(s, u=U, v=V, hours=(np.array(hrs) - T0) / 3600, lat=la_a[iy], lon=lo_a[ix],
+                 hw_t=np.array([h[0] for h in hws], 'f8'), hw_c=np.array([h[1] for h in hws], 'f8'))   # 16 Dec 2026 (Stuart 'App works it out'): the high waters too, for the compact form
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)

@@ -25,7 +25,7 @@ for area in sorted(os.listdir(SITE)):
         f = L.get('full') or {}; hrs = f.get('hours') or []
         if not hrs or old['t0'] + hrs[-1] * 3600 < now + 12 * 3600: continue   # too old to be useful
         ok = True
-        for v in ('full', 'lite'):
+        for v in ('full', 'lite', 'atlas'):   # atlas: the SHOM layer's compact form (16 Dec 2026)
             d = L.get(v)
             if not d: continue
             for key in ('file', 'runs'):

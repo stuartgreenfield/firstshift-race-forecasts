@@ -100,6 +100,32 @@ for k, name, note, sp, ev in [('ukv', 'Met Office UKV', 'UK 2 km model, hourly',
     add('wind', k, name, note, ['u', 'v'], dict(u=0.01, v=0.01), sp, ev)
 for k, name, note in [('nwscur', 'Copernicus NW Shelf', 'tidal streams, 1.5 km hourly'), ('ibicur', 'Copernicus Iberia-Biscay-Ireland', 'tidal streams, 3 km hourly'), ('mars', 'Ifremer MARS2D', 'tidal streams round the Channel Islands and Cherbourg, 500 m hourly (Licence Ouverte)'), ('shom', 'SHOM tidal atlas', 'tidal streams round the Channel Islands, Alderney Race and Gulf of St Malo, 500 m hourly, timed from St Malo high water (Shom 2026, Licence Ouverte)'), ('glocur', 'Copernicus Global Ocean', 'ocean current and tidal stream, 1/12° (about 9 km) hourly')]:
     add('tide', k, name, note, ['u', 'v'], dict(u=0.001, v=0.001), 2, 1)
+# 16 Dec 2026 (Stuart 12:5x, "App works it out"): the SHOM layer also carries its compact form: the atlas itself (both tide sizes, 13 frames,
+# 500 m, this area's part, sea cells only) as one file, and the St Malo high waters with their tide sizes. An app that knows the form works
+# the stream out at 500 m for any hour; an app that does not reads the hourly files as before. Format: Records/SHOM brief for TOOLS FIXES.
+_shom = next((l for l in layers if l['id'] == 'shom'), None); _zs = load('shom') if _shom else None
+if _shom and _zs is not None and 'hw_t' in _zs:
+    _A = np.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tides', 'atlas562.npz'))
+    _iy = np.where((_A['lat'] >= _zs['lat'][0] - 1e-6) & (_A['lat'] <= _zs['lat'][-1] + 1e-6))[0]; _ix = np.where((_A['lon'] >= _zs['lon'][0] - 1e-6) & (_A['lon'] <= _zs['lon'][-1] + 1e-6))[0]
+    _u = _A['u'][:, :, _iy[0]:_iy[-1] + 1, _ix[0]:_ix[-1] + 1]; _v = _A['v'][:, :, _iy[0]:_iy[-1] + 1, _ix[0]:_ix[-1] + 1]
+    _sea = _u[0, 0] != -32768; _rows = []; _n = 0
+    for _y in range(_sea.shape[0]):
+        _xs = np.where(_sea[_y])[0]
+        if len(_xs): _rows.append([int(_xs[0]), int(_xs[-1]), _n]); _n += int(_xs[-1] - _xs[0] + 1)
+        else: _rows.append(None)
+    _buf = bytearray(); _idx = {}
+    for _k, _a in (('u', _u), ('v', _v)):
+        _parts = [_a[c, f, _y, r[0]:r[1] + 1] for c in range(_a.shape[0]) for f in range(_a.shape[1]) for _y, r in enumerate(_rows) if r]
+        _q = np.concatenate(_parts).astype('<i2'); _idx[_k] = dict(off=len(_buf), n=int(_q.size), scale=0.001); _buf.extend(_q.tobytes())
+    open(f'{OUT}/shom-atlas.wasm', 'wb').write(bytes(_buf))
+    _la, _lo = _A['lat'][_iy], _A['lon'][_ix]
+    _shom['atlas'] = dict(file='shom-atlas.wasm', bytes=len(_buf), gz=len(gzip.compress(bytes(_buf), 6)), lat0=float(_la[0]), dlat=float((_la[-1] - _la[0]) / (len(_la) - 1)), ny=len(_la),
+                          lon0=float(_lo[0]), dlon=float((_lo[-1] - _lo[0]) / (len(_lo) - 1)), nx=len(_lo), rows=_rows, plane=_n, order='size, frame, row', sizes=[int(c) for c in _A['coeff']],
+                          frames_min=[int(m) - 360 for m in _A['minutes']], ref='St Malo high water', **_idx)
+    _h0t, _h1t = T0 + (_shom['full']['hours'][0] - 7) * 3600, T0 + (_shom['full']['hours'][-1] + 7) * 3600
+    _shom['hw'] = [[int(round(t)), round(float(c), 1)] for t, c in zip(_zs['hw_t'], _zs['hw_c']) if _h0t <= t <= _h1t]   # [epoch s, tide size as a coefficient]
+    print('shom compact form:', len(_buf), 'bytes atlas,', len(_shom['hw']), 'high waters')
+
 for k, name, note, sp in [('nwswav', 'Copernicus NW Shelf waves', 'height, direction, period; 1.5 km hourly', 3), ('ecwav', 'ECMWF waves', '0.25°, 3-hourly', 1)]:
     z = load(k)
     if z is not None:

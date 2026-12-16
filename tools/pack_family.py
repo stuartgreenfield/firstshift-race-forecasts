@@ -116,7 +116,7 @@ BY_DATA = {'copernicus', 'mars'}   # 10 Dec 2026: their "run" is the clock cycle
 def same_files(pub, new, area, layer):
     """True when every file of this layer is byte for byte the file published."""
     import filecmp
-    for v in ('full', 'lite'):
+    for v in ('full', 'lite', 'atlas'):
         for k in ('file', 'runs'):
             f = (layer.get(v) or {}).get(k)
             if not f: continue
