@@ -127,7 +127,7 @@ def same_files(pub, new, area, layer):
 # 11 Dec 2026 P0 (Stuart 07:49 "A now"): the app takes the FIRST tide layer in pack.json, so every pack keeps the old job's layer order
 # (scripts/pack_live.py): winds, then tides nwscur, ibicur, mars, glocur, then waves, weather, ensemble, depth last. Stage 2 had put the
 # publishing family's layers first (MARS first in the Channel on 11 Dec: no tide arrows).
-CANON = ['ukv', 'ukvl', 'ukvh', 'ecmwf', 'gfs', 'aifs', 'mog', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'mars', 'glocur',
+CANON = ['ukv', 'ukvl', 'ukvh', 'ecmwf', 'gfs', 'aifs', 'mog', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'mars', 'shom', 'glocur',
          'nwswav', 'ecwav', 'ecmet'] + [f'e{i:02d}' for i in range(1, 11)]
 def _rank(i, l):
     if l.get('id') in CANON: return (0, CANON.index(l['id']), i)

@@ -1,5 +1,5 @@
 """Stage 2 data fetch for one race window. Every source is free and needs no login.
-Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwswav ecwav bathy
+Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwswav ecwav bathy shom
 Writes data/<source>.npz with arrays cropped to the race box.
 Wind: u, v (m/s) [t, y, x].  Currents: u, v (m/s).  Waves: hs (m), dir (deg from), tp (s).
 """
@@ -653,6 +653,25 @@ if __name__ == '__main__':
                 u = ds.variables['U'][k, iy[0]:iy[-1] + 1:2, ix[0]:ix[-1] + 1:2]; v = ds.variables['V'][k, iy[0]:iy[-1] + 1:2, ix[0]:ix[-1] + 1:2]
                 U.append(np.ma.filled(u.astype('f4'), np.nan)); V.append(np.ma.filled(v.astype('f4'), np.nan)); print('mars', k, end=' | ', flush=True)
             save(s, u=np.array(U), v=np.array(V), hours=np.array(hrs), lat=np.asarray(la_all[iy], 'f8'), lon=np.asarray(lo_all[ix], 'f8'))
+        elif s == 'shom':   # SHOM 2D tidal atlas 562, Norman-Breton Gulf, 500 m (Stuart 16 Dec 2026 12:11 "yes go", while Ifremer MARS is down)
+            # The atlas gives the surface stream hour by hour from 6 h before to 6 h after high water at St Malo, for a mean neap (coefficient 45)
+            # and a mean spring (95). Each hour here: the nearest St Malo high water, the frames either side of that time after it, and the
+            # day's tide size between the two (straight line, as SHOM atlases are used). St Malo high water and tide size come from the
+            # Copernicus NW Shelf sea level every 15 min (Stuart chose this, free, 16 Dec ~12:25); checked against SHOM's published times for
+            # 12 to 21 Dec: 9 min early on average (sd 7), so 9 min are added (FS_SHOM_HW_SHIFT_MIN). Tide size from the St Malo range on
+            # Shom RAM mean ranges (open data): neap 9.3 - 4.3 = 5.0 m, spring 12.2 - 1.5 = 10.7 m. Records/SHOM/SHOM-ATLAS-NORMAND-BRETON-CHECK-2026-12-16.md
+            import shom
+            A = np.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tides', 'atlas562.npz'))
+            la_a, lo_a = A['lat'], A['lon']
+            iy = np.where((la_a >= BOX['s'] - .05) & (la_a <= BOX['n'] + .05))[0]; ix = np.where((lo_a >= BOX['w'] - .05) & (lo_a <= BOX['e'] + .05))[0]
+            if len(iy) < 2 or len(ix) < 2: raise SystemExit('shom: no overlap with this area')
+            want = T0 + np.array(HOURS_TIDE, float) * 3600
+            tw, zw = shom.stmalo_sea_level(want[0] - 9 * 3600, want[-1] + 9 * 3600, get)
+            hws = shom.high_waters(tw, zw, shift_min=float(os.environ.get('FS_SHOM_HW_SHIFT_MIN', '9')))
+            print('shom: St Malo high waters', len(hws), 'from', time.strftime('%d %H:%MZ', time.gmtime(hws[0][0])) if hws else '-', flush=True)
+            U, V, hrs = shom.fields(A, iy, ix, hws, want)
+            if not len(hrs): raise SystemExit('shom: no hours with a St Malo high water within 6 h')
+            save(s, u=U, v=V, hours=(np.array(hrs) - T0) / 3600, lat=la_a[iy], lon=lo_a[ix])
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)

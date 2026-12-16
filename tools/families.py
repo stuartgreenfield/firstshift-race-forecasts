@@ -14,7 +14,7 @@ FAMILIES = {
     'metoffice':   ['ukv', 'ukvl', 'ukvh', 'mog'],   # ukvl and ukvh only when FS_UKV_EXTRA=1 (build.py); listed so they are kept with UKV
     'dwd':         ['icon'],
     'meteofrance': ['arome', 'arpege'],
-    'copernicus':  ['nwscur', 'ibicur', 'nwswav', 'glocur'],
+    'copernicus':  ['nwscur', 'ibicur', 'nwswav', 'glocur', 'shom'],   # shom: SHOM tidal atlas timed by the Copernicus sea level at St Malo (16 Dec 2026)
     'mars':        ['mars'],
 }
 HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area

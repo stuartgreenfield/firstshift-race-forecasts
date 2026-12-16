@@ -5,12 +5,12 @@
 #
 # 11 Dec 2026 (Stuart 12:47 go for UKV long and UKV latest; 12:5x "Test now, live later"): a layer the LIVE app's code does not
 # know is left out of the LIVE copy only. Release 105 (live on 11 Dec) fails to open Layers on a model id it has never heard of
-# (TOOLS FIXES fe56960 fixed that for later releases). So: for each id in HOLD_LIVE (default ukvl ukvh), if the live branch's pages
+# (TOOLS FIXES fe56960 fixed that for later releases). So: for each id in HOLD_LIVE (default ukvl ukvh, and shom since 16 Dec), if the live branch's pages
 # do not name it, the live copy is made from a version of the published forecasts without that layer. Once a release that knows
 # the layer goes live, its pages name it and the live copy takes it with no change here. The test copy always gets everything.
 # RACE_COPY_DRY=1: build and check the live version, print what would be copied, copy nothing.
 set -e
-SRC=$PWD; BRANCHES=${RACE_ONLY:-live test}; HOLD=${HOLD_LIVE-ukvl ukvh}
+SRC=$PWD; BRANCHES=${RACE_ONLY:-live test}; HOLD=${HOLD_LIVE-ukvl ukvh shom}   # shom (16 Dec 2026): the SHOM tidal atlas, test only until Stuart's go and a live release that knows it
 git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
 [ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
 git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
