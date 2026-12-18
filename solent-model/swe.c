@@ -17,11 +17,12 @@ int main(int argc, char **argv) {
   if (argc < 13) { fprintf(stderr, "usage: swe ny nx lat0 dlat dlon nb nt bdt t_end_s dt out0_s outdt_s [manning]\n"); return 1; }
   int ny = atoi(argv[1]), nx = atoi(argv[2]); double lat0 = atof(argv[3]), dlat = atof(argv[4]), dlon = atof(argv[5]);
   int nb = atoi(argv[6]), nt = atoi(argv[7]); double bdt = atof(argv[8]), tend = atof(argv[9]), dt = atof(argv[10]);
-  double out0 = atof(argv[11]), outdt = atof(argv[12]); double mann = argc > 13 ? atof(argv[13]) : 0.025;
+  double out0 = atof(argv[11]), outdt = atof(argv[12]); double mann = argc > 13 ? atof(argv[13]) : 0.025; double toff = argc > 14 ? atof(argv[14]) : 0.0;   /* edge data taken this many seconds later (corrects a late edge tide) */
   size_t N = (size_t)ny * nx;
   float *hf = malloc(N * 4); FILE *f = fopen("run/h.bin", "rb"); fread(hf, 4, N, f); fclose(f);
   int *bc = malloc((size_t)nb * 8); f = fopen("run/bcells.bin", "rb"); fread(bc, 4, (size_t)nb * 2, f); fclose(f);
   float *bw = malloc((size_t)nb * 4); f = fopen("run/bw.bin", "rb"); fread(bw, 4, nb, f); fclose(f);
+  float *bo = calloc(nb, 4); { FILE *fb = fopen("run/boff.bin", "rb"); if (fb) { if (fread(bo, 4, nb, fb)) {} fclose(fb); } }   /* per edge cell time offset, s (optional) */
   float *bd = malloc((size_t)nt * 3 * nb * 4); f = fopen("run/bdata.bin", "rb"); fread(bd, 4, (size_t)nt * 3 * nb, f); fclose(f);
   double *h = malloc(N * 8), *eta = calloc(N, 8), *u = calloc((size_t)ny * (nx + 1), 8), *v = calloc((size_t)(ny + 1) * nx, 8);
   double *un = calloc((size_t)ny * (nx + 1), 8), *vn = calloc((size_t)(ny + 1) * nx, 8);
@@ -36,6 +37,9 @@ int main(int argc, char **argv) {
   for (size_t k = 0; k < N; k++) eta[k] = land[k] ? 0 : fmax(m, -h[k]);
   double nu = 2.0;   /* horizontal viscosity m2/s */
   short *frame = malloc(N * 3 * 2); FILE *fo = fopen("run/out.bin", "wb"); int nout = 0; double nextout = out0;
+  /* optional points: run/pts.bin int32 pairs (j,i); every 300 s from out0 write float32 [eta,u,v] per point to run/pts_out.bin */
+  int np_ = 0; int *pts = NULL; FILE *fp = fopen("run/pts.bin", "rb"), *fpo = NULL; double nextpt = out0;
+  if (fp) { fseek(fp, 0, SEEK_END); np_ = ftell(fp) / 8; rewind(fp); pts = malloc(np_ * 8); if (fread(pts, 4, np_ * 2, fp)) {} fclose(fp); fpo = fopen("run/pts_out.bin", "wb"); }
   long steps = (long)(tend / dt);
 #define E(j,i) eta[(size_t)(j)*nx+(i)]
 #define H(j,i) h[(size_t)(j)*nx+(i)]
@@ -100,16 +104,20 @@ int main(int argc, char **argv) {
       E(j,i) = fmax(e, -H(j,i));
     }
     /* ---- boundary nudging towards Copernicus (linear in time) ---- */
-    double tb = t / bdt; int k0 = (int)tb; if (k0 >= nt - 1) k0 = nt - 2; double a = tb - k0; if (a > 1) a = 1;
     double ramp = fmin(1.0, t / 10800.0);   /* currents nudged in over 3 h */
     for (int b = 0; b < nb; b++) {
       int j = bc[2 * b], i = bc[2 * b + 1]; if (L(j,i)) continue;
+      double tb = (t + toff + bo[b]) / bdt; int k0 = (int)tb; if (k0 >= nt - 1) k0 = nt - 2; if (k0 < 0) k0 = 0; double a = tb - k0; if (a > 1) a = 1; if (a < 0) a = 0;
       double ee = (1 - a) * bd[((size_t)k0 * 3 + 0) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 0) * nb + b];
       double ue = (1 - a) * bd[((size_t)k0 * 3 + 1) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 1) * nb + b];
       double ve = (1 - a) * bd[((size_t)k0 * 3 + 2) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 2) * nb + b];
       double w = bw[b] * fmin(1.0, dt / 30.0);   /* full strength at the edge relaxes over about 30 s */
       E(j,i) = fmax(E(j,i) + w * (ee - E(j,i)), -H(j,i));
       if (D(j,i) > DMIN) { U(j,i) += w * (ramp * ue - U(j,i)); V(j,i) += w * (ramp * ve - V(j,i)); }
+    }
+    if (np_ && t + 1e-6 >= nextpt) {
+      for (int p = 0; p < np_; p++) { int j = pts[2 * p], i = pts[2 * p + 1]; float o[3] = {(float)E(j,i), (float)(0.5 * (U(j,i) + U(j,i+1))), (float)(0.5 * (V(j,i) + V(j+1,i)))}; fwrite(o, 4, 3, fpo); }
+      nextpt += 300;
     }
     /* ---- output ---- */
     if (t + 1e-6 >= nextout) {
@@ -128,5 +136,5 @@ int main(int argc, char **argv) {
       fprintf(stderr, "t=%6.2f h  max|u|=%.2f m/s  frames=%d\n", t / 3600, mx, nout);
     }
   }
-  fclose(fo); fprintf(stderr, "done, %d frames\n", nout); return 0;
+  fclose(fo); if (fpo) fclose(fpo); fprintf(stderr, "done, %d frames\n", nout); return 0;
 }
