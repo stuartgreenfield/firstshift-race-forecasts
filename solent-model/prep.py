@@ -24,9 +24,28 @@ cx = np.unique(np.clip(np.searchsorted(s.lon, lon[np.unique(cells[:, 1])]) + np.
 need = sorted({(int(a), int(b)) for a in cy for b in cx
                if any((abs(s.lat[a] - lat[jj]) < 0.02) and (abs(s.lon[b] - lon[ii]) < 0.04) for jj, ii in cells[::25])})
 print('copernicus cells', len(need), flush=True)
-t, E = s.series('zos', need, T0, T1); _, U = c.series('uo', need, T0, T1); _, V = c.series('vo', need, T0, T1)
+MODE = sys.argv[3] if len(sys.argv) > 3 else 'full'
 OUT = sys.argv[4] if len(sys.argv) > 4 else CFG.get('run', 'run')
-if len(sys.argv) > 3 and sys.argv[3] == 'tide':   # tide only: subtract Copernicus's detided (weather) sea level, hourly, from the 15-min total
+if MODE in ('harm', 'fes'):   # tide only, any date: edges from constituents (harm.py: Copernicus record; fes.py: FES2022 heights)
+    import pickle, utide
+    H = pickle.load(open(os.path.join(HERE, CFG.get('harm', 'data/harm.pkl')), 'rb')); ix = {tuple(k): n for n, k in enumerate(H['need'])}
+    t = np.arange(T0, T1 + 1, 900.0); tm = t / 86400.0   # UTide epoch 1970 (harm.py)
+    E = np.full((len(t), len(need)), np.nan); U = E.copy(); V = E.copy()
+    for k, cell in enumerate(need):
+        f = H['fits'][ix[cell]] if cell in ix else None
+        if f is None: continue
+        E[:, k] = utide.reconstruct(tm, f[0], epoch='1970-01-01', verbose=False).h
+        r2 = utide.reconstruct(tm, f[1], epoch='1970-01-01', verbose=False); U[:, k], V[:, k] = r2.u, r2.v
+    if MODE == 'fes':   # heights from FES2022 about Copernicus's own mean level; currents stay from the Copernicus constituents
+        import fes
+        okc = ~np.isnan(E[0]); mean = np.array([H['fits'][ix[c]][0]['mean'] if c in ix and H['fits'][ix[c]] is not None else np.nan for c in need])
+        F = fes.tide(np.array([s.lat[a] for a, b in need]), np.array([s.lon[b] for a, b in need]), t)
+        E = np.where(okc[None] & ~np.isnan(F), F + mean[None], E)
+        print('edge heights from FES2022 at', int((okc & ~np.isnan(F[0])).sum()), 'cells', flush=True)
+    print('edges from constituents (%s), %d steps' % (MODE, len(t)), flush=True)
+else:
+    t, E = s.series('zos', need, T0, T1); _, U = c.series('uo', need, T0, T1); _, V = c.series('vo', need, T0, T1)
+if MODE == 'tide':   # tide only: subtract Copernicus's detided (weather) sea level, hourly, from the 15-min total
     dsd = cmems.Store(cmems.BASE.replace('geo-041', 'geo-041') + 'cmems_mod_nws_phy-ssh_anfc_1.5km-2D-detided_PT1H-i_202611/geoChunked.zarr')
     var = [k.split('/')[0] for k in dsd.md if k.endswith('/.zarray') and k.split('/')[0] not in ('latitude', 'longitude', 'time')][0]
     td, ED = dsd.series(var, need, T0 - 3600, T1 + 3600)
@@ -46,7 +65,7 @@ wt = (1 - dist[cells[:, 0], cells[:, 1]] / SP) ** 2     # nudging strength: 1 at
 hdr = dict(ny=int(ny), nx=int(nx), lat0=float(lat[0]), lon0=float(lon[0]), dlat=float(r.res[1]), dlon=float(r.res[0]), nb=int(len(cells)), nt=int(len(t)), t0=float(t[0]), dt=float(t[1] - t[0]))
 json.dump(hdr, open(OUT + '/hdr.json', 'w'))
 # per edge-cell time offset (s): Copernicus's tide found late on some edges (Records, 18 Dec); config gives west / south / east offsets
-ow, os_, oe = CFG.get('edge_offset_s', [0, 1500, 1500]); off = np.where(cells[:, 1] < SP, ow, np.where(cells[:, 1] >= nx - SP, oe, os_)).astype('<f4')
+ow, os_, oe = CFG.get('edge_offset_s_fes', [0, 0, 0]) if MODE == 'fes' else CFG.get('edge_offset_s', [0, 1500, 1500]); off = np.where(cells[:, 1] < SP, ow, np.where(cells[:, 1] >= nx - SP, oe, os_)).astype('<f4')
 ramp = np.clip((lon[cells[:, 1]] - lon[0]) / CFG.get('edge_ramp_deg', 0.30), 0, 1); off = np.where(cells[:, 1] < SP, ow, ow + (off - ow) * ramp).astype('<f4')
 off.tofile(OUT + '/boff.bin')
 h.astype('<f4').tofile(OUT + '/h.bin'); cells.astype('<i4').tofile(OUT + '/bcells.bin'); wt.astype('<f4').tofile(OUT + '/bw.bin')

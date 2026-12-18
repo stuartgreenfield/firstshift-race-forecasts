@@ -13,8 +13,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy rasterio numcodecs
+      - run: pip install -q numpy rasterio numcodecs utide pyTMD netCDF4
+      # edge constituents (Copernicus fit, and FES2022 heights once Stuart's AVISO+ login is in the secrets) kept between runs, never committed
+      - uses: actions/cache@v4
+        with:
+          path: |
+            solent-model/data/harm.pkl
+            solent-model/data/fes_box.npz
+            solent-model/data/bathy.tif
+            solent-model/data/z0pts.npy
+          key: solent-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py', 'solent-model/fes.py') }}
+          restore-keys: solent-data-
       - run: bash solent-model/pipeline.sh
+        env:
+          AVISO_USER: ${{ secrets.AVISO_USER }}
+          AVISO_PASS: ${{ secrets.AVISO_PASS }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
