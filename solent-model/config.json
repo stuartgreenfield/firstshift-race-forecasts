@@ -1,0 +1,4 @@
+{"box": [50.50, 50.95, -2.00, -0.75], "bathy": "data/bathy.tif", "z0": "data/z0pts.npy", "run": "run",
+ "start": "2026,12,10,0", "end": "2026,12,25,0", "spinup_h": 12, "manning": 0.025,
+ "edge_offset_s": [0, 1500, 1500], "edge_ramp_deg": 0.30, "out_every_s": 3600,
+ "note": "Bigger area: Poole Bay to Selsey Bill, all of Southampton Water and the harbours (Stuart 18 Dec). Fortnight 10 to 24 Dec for the check."}

@@ -1,0 +1,30 @@
+name: solent model (test only)
+# Runs only on pushes to the solent-model branch, never on main. Nothing is published: results are kept as an artifact.
+on:
+  push:
+    branches: [solent-model]
+    paths: ['solent-model/**', '.github/workflows/solent-model.yml']
+concurrency: { group: solent-model, cancel-in-progress: true }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy rasterio numcodecs
+      - run: bash solent-model/pipeline.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: solent-model-results
+          path: |
+            solent-model/run/check.txt
+            solent-model/run/tidecheck.json
+            solent-model/run/log.txt
+            solent-model/run/hdr.json
+            solent-model/run/pts.json
+            solent-model/run/pts_out.bin
+            solent-model/data/z0pts.npy
+          retention-days: 30
