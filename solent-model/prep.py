@@ -8,9 +8,11 @@ T0 = calendar.timegm(tuple(int(x) for x in sys.argv[1].split(',')) + (0, 0)); T1
 r = rasterio.open(CFG['bathy']); z = r.read(1).astype('f8')[::-1]   # rows south to north
 ny, nx = z.shape; lat = r.bounds.bottom + (np.arange(ny) + .5) * r.res[1]; lon = r.bounds.left + (np.arange(nx) + .5) * r.res[0]
 # Z0 (mean sea level above LAT) from Copernicus's own 2.4-year sea level (z0.py), inverse-distance to every model cell
-zp = np.load(CFG['z0']); LA, LO = np.meshgrid(lat, lon, indexing='ij')
-d2 = (LA[..., None] - zp[:, 0]) ** 2 + ((LO[..., None] - zp[:, 1]) * 0.633) ** 2; nn = np.argsort(d2, -1)[..., :4]
-w = 1 / np.maximum(np.take_along_axis(d2, nn, -1), 1e-8); Z0 = (zp[:, 2][nn] * w).sum(-1) / w.sum(-1)
+zp = np.load(CFG['z0']); Z0 = np.empty((ny, nx))
+for j0 in range(0, ny, 32):   # in bands of rows, so memory stays small however many Z0 points there are
+    LA, LO = np.meshgrid(lat[j0:j0 + 32], lon, indexing='ij')
+    d2 = (LA[..., None] - zp[:, 0]) ** 2 + ((LO[..., None] - zp[:, 1]) * 0.633) ** 2; nn = np.argpartition(d2, 4, -1)[..., :4]
+    w = 1 / np.maximum(np.take_along_axis(d2, nn, -1), 1e-8); Z0[j0:j0 + 32] = (zp[:, 2][nn] * w).sum(-1) / w.sum(-1)
 h = -z + Z0                                  # still-water depth below MSL (negative = above MSL)
 # open edges: west (i=0), south (j=0), east (i=nx-1); north edge is land. Sponge cells: within SP of an open edge, and wet-ish (h>-5)
 J, I = np.mgrid[0:ny, 0:nx]
