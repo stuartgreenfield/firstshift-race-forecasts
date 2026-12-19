@@ -1,0 +1,72 @@
+# FirstShift Solent tide constants (fssolc), FORECASTS window 19 Dec 2026. Stuart 16:39 "lets get this built to integrate in to the test
+# site as soon as possible", then "Both with explained options in settings". A 36-day tide-only run of our Solent model in 6 parallel parts
+# (6 days each after a 12 h spin-up), then the tide-constant fit at every ~100 m sea cell (fitconst.py). The files go on the release
+# solent-tide; the app works the stream out for any date from them. Test branch only until Stuart's go.
+name: solent consts
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [solent-layer]
+    paths: ['.github/workflows/solent-consts.yml', 'solent-model/fitconst.py', 'solent-model/pack_uv.py']
+permissions:
+  contents: write
+concurrency:
+  group: solent-consts
+  cancel-in-progress: true
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy rasterio numcodecs utide pyTMD netCDF4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            solent-model/data/harm.pkl
+            solent-model/data/bathy.tif
+            solent-model/data/z0pts.npy
+          key: solent-consts-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py') }}
+          restore-keys: |
+            solent-layer-data-
+            solent-data-
+      - name: model run, 6 days of the 36
+        run: |
+          B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 6 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 6 * 86400 ))
+          S=$(date -u -d @$S0 +%Y,%-m,%-d,%-H); E=$(date -u -d @$E0 +%Y,%-m,%-d,%-H)
+          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 bash solent-model/pipeline.sh
+          cd solent-model && python3 pack_uv.py run ../uv_part${{ matrix.part }}.npz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uv-part-${{ matrix.part }}
+          path: uv_part${{ matrix.part }}.npz
+          retention-days: 7
+  fit:
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pyTMD
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: uv-part-*
+          path: parts
+      - run: python3 solent-model/fitconst.py parts out
+      - name: publish on the release solent-tide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view solent-tide >/dev/null 2>&1 || gh release create solent-tide --title "FirstShift Solent tide layer" --notes "FirstShift Solent tide model files (test only)." --latest=false
+          gh release upload solent-tide out/* --clobber
+          ls -la out
