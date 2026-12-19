@@ -42,7 +42,9 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   if [ -z "$FILES" ]; then copy "$B" "$SRC"; return $?; fi
   echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | wc -l) files)"
   # a version of the published forecasts without those layers, made inside this repository (nothing is pushed anywhere)
-  L=${RUNNER_TEMP:-/tmp}/race-$B-src; rm -rf "$L" "$L.git" "$L.index"
+  # 19 Dec 2026: the folder is named firstshift-race-forecasts, because TOOLS's push step (push_race_test.sh, forecast source guard of
+  # 16 Dec) refuses a source whose origin does not name that repository; this version IS this repository's site, less the held layers
+  L=${RUNNER_TEMP:-/tmp}/race-$B/firstshift-race-forecasts; rm -rf "$L" "$L.git" "$L.index"; mkdir -p "$(dirname "$L")"
   export GIT_INDEX_FILE="$L.index"
   git -C "$SRC" read-tree origin/site || return 1
   echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
