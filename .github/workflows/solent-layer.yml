@@ -5,6 +5,9 @@
 name: solent layer
 on:
   workflow_dispatch: {}
+  push:
+    branches: [solent-layer]   # test runs from the branch before main
+    paths: ['solent-model/**', '.github/workflows/solent-layer.yml']
   schedule:
     - cron: '17 1 * * *'   # daily 01:17 UTC (runs only from the default branch)
 permissions:
