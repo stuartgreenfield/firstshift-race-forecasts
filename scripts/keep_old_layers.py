@@ -16,7 +16,7 @@ for area in sorted(os.listdir(SITE)):
     if new.get('built') == old.get('built'): continue   # this area kept its whole old pack: nothing to merge
     have = {l['id'] for l in new['layers']}; added = []
     for L in old['layers']:
-        if L.get('kind') not in ('wind', 'tide', 'wave', 'met', 'ens'): continue
+        if L.get('kind') not in ('wind', 'tide', 'level', 'wave', 'met', 'ens'): continue   # level: sea level (19 Dec 2026)
         N = next((x for x in new['layers'] if x['id'] == L['id']), None)
         newer_live = N is not None and float(L.get('run_t0') or 0) > float(N.get('run_t0') or 0) > 0
         if L['id'] in have and not newer_live: continue

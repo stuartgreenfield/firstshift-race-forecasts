@@ -1,5 +1,5 @@
 """Stage 2 data fetch for one race window. Every source is free and needs no login.
-Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwswav ecwav bathy shom
+Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwsssh ibissh nwswav ecwav bathy shom
 Writes data/<source>.npz with arrays cropped to the race box.
 Wind: u, v (m/s) [t, y, x].  Currents: u, v (m/s).  Waves: hs (m), dir (deg from), tp (s).
 """
@@ -534,6 +534,10 @@ SOURCES = {
     'nwscur': (f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_PHY_004_013/cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i_202511/timeChunked.zarr', ['uo', 'vo']),
     'ibicur': (f'{CM}/mdl-arco-time-032/arco/IBI_ANALYSISFORECAST_PHY_005_001/cmems_mod_ibi_phy_anfc_0.027deg-2D_PT1H-m_202411/timeChunked.zarr', ['uo', 'vo']),
     'nwswav': (f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_WAV_004_014/cmems_mod_nws_wav_anfc_1.5km_PT1H-i_202511/timeChunked.zarr', ['VHM0', 'VMDR', 'VTPK']),
+    # 19 Dec 2026 (Stuart 09:49 "Yes go", high water at the boat, HW1): sea level with the tide, metres above the geoid (about mean sea level),
+    # hourly; NW Shelf instantaneous, IBI hourly means. Times of high and low water and the range come from it; not heights above chart datum.
+    'nwsssh': (f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_PHY_004_013/cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i_202511/timeChunked.zarr', ['zos']),
+    'ibissh': (f'{CM}/mdl-arco-time-032/arco/IBI_ANALYSISFORECAST_PHY_005_001/cmems_mod_ibi_phy_anfc_0.027deg-2D_PT1H-m_202411/timeChunked.zarr', ['zos']),
 }
 
 
@@ -677,8 +681,9 @@ if __name__ == '__main__':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)
         elif s in SOURCES:
-            url, vs = SOURCES[s]; o, h, la, lo = zarr(url, vs, past=s in ('nwscur', 'ibicur'))
+            url, vs = SOURCES[s]; o, h, la, lo = zarr(url, vs, past=s in ('nwscur', 'ibicur', 'nwsssh', 'ibissh'))
             if s.endswith('cur'): save(s, u=o['uo'], v=o['vo'], hours=h, lat=la, lon=lo)
+            elif s.endswith('ssh'): save(s, h=o['zos'], hours=h, lat=la, lon=lo)
             else: save(s, hs=o['VHM0'], dir=o['VMDR'], tp=o['VTPK'], hours=h, lat=la, lon=lo)
         elif s == 'bathy':
             import numcodecs

@@ -75,13 +75,13 @@ def add(kind, k, name, note, keys, sc, sp, ev):
     # 12 Dec 2026 12:47 (Stuart "Yes to wind"): wind, waves and weather are also kept from the start of their own model run, so a route
     # or replay that began earlier today has wind from its start. (Hours before the run are not in a weather model's file.)
     lo_h = min(h0 - 3, (float(z['t0']) - T0) / 3600)
-    if kind == 'tide': lo_h = min(lo_h, np.floor(now_h) - float(os.environ.get('FS_TIDE_KEEP', '36')))
+    if kind in ('tide', 'level'): lo_h = min(lo_h, np.floor(now_h) - float(os.environ.get('FS_TIDE_KEEP', '36')))
     fsp = 1
     while True:   # long races: thin the full layer until it fits comfortably under the host's 25 MiB per file
         la_, lo_, h_, f_ = thin(z, keys, fsp, 1)
         full = pack_layer(k, 'full', la_, lo_, h_, f_, sc, cell(la_, lo_), lo_h)
         if full['bytes'] < 18e6 or fsp >= 4: break
-        if fsp == 1 and kind != 'tide' and lo_h < h0 - 3:   # never lose detail for the earlier hours: drop them first
+        if fsp == 1 and kind not in ('tide', 'level') and lo_h < h0 - 3:   # never lose detail for the earlier hours: drop them first
             lo_h = h0 - 3; print(k, 'too big with the hours since its run began: kept from 4 h before now, at full detail'); continue
         fsp += 1
     if fsp > 1: print(k, 'full thinned by', fsp)
@@ -125,6 +125,13 @@ if _shom and _zs is not None and 'hw_t' in _zs:
     _h0t, _h1t = T0 + (_shom['full']['hours'][0] - 7) * 3600, T0 + (_shom['full']['hours'][-1] + 7) * 3600
     _shom['hw'] = [[int(round(t)), round(float(c), 1)] for t, c in zip(_zs['hw_t'], _zs['hw_c']) if _h0t <= t <= _h1t]   # [epoch s, tide size as a coefficient]
     print('shom compact form:', len(_buf), 'bytes atlas,', len(_shom['hw']), 'high waters')
+
+# 19 Dec 2026 (Stuart 09:49 "Yes go", HW1, high water at the boat): sea level with the tide, a layer of its own kind 'level', one field h in
+# metres (scale 0.001) above the geoid, about mean sea level, NOT above chart datum. Hourly, same grid and window as the tidal streams.
+# An app whose code does not know the layer never receives it (tools/race_copy.sh holds it out of any Race branch whose pages do not name it).
+for k, name, note in [('nwsssh', 'Copernicus NW Shelf sea level', 'height of the sea with the tide, above mean sea level (not chart datum), 1.5 km hourly'),
+                      ('ibissh', 'Copernicus Iberia-Biscay-Ireland sea level', 'height of the sea with the tide, above mean sea level (not chart datum), 3 km hourly means')]:
+    add('level', k, name, note, ['h'], dict(h=0.001), 2, 1)
 
 for k, name, note, sp in [('nwswav', 'Copernicus NW Shelf waves', 'height, direction, period; 1.5 km hourly', 3), ('ecwav', 'ECMWF waves', '0.25°, 3-hourly', 1)]:
     z = load(k)
