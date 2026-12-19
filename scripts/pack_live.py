@@ -126,6 +126,32 @@ if _shom and _zs is not None and 'hw_t' in _zs:
     _shom['hw'] = [[int(round(t)), round(float(c), 1)] for t, c in zip(_zs['hw_t'], _zs['hw_c']) if _h0t <= t <= _h1t]   # [epoch s, tide size as a coefficient]
     print('shom compact form:', len(_buf), 'bytes atlas,', len(_shom['hw']), 'high waters')
 
+# 19 Dec 2026 (Stuart 16:39 "lets get this built to integrate in to the test site", "Both with explained options in settings"): FirstShift Solent
+# tide constants (layers fssol_t1 West, fssol_t2 Central, fssol_t3 East; full 100 m, lite 200 m). Each file holds, per sea cell, the mean and
+# the cos and sin parts of 17 constituents for u and v (int16 mm/s); 'consts' gives each constituent's speed and, for 62 days from 2 days
+# before this pack, its angle at 00:00 UTC and nodal factor, so an app works the stream out for any moment in those days:
+# u = mean + sum f (a cos(th0 + speed h) + b sin(th0 + speed h)). Held from any Race app whose code does not name 'fssol' (race_copy.sh).
+_fd = os.path.join(D, 'fssolc')
+if os.path.exists(os.path.join(_fd, 'fssolc.json')):
+    _H = json.load(open(os.path.join(_fd, 'fssolc.json'))); _i0 = max(0, int((T0 - _H['d0']) // 86400) - 2); _i1 = min(len(_H['th0']), _i0 + 62)
+    _d0 = _H['d0'] + _i0 * 86400; _NC = len(_H['constituents'])
+    _cons = dict(c=_H['constituents'], d0=int(_d0), th0=_H['th0'][_i0:_i1], f=_H['f'][_i0:_i1], planes=_H['planes'])
+    _span = [(_d0 - T0) / 3600.0, (_H['d0'] + _i1 * 86400 - T0) / 3600.0]
+    _B = static['box']
+    for _n, _pn in enumerate(['west', 'central', 'east'], 1):
+        _F, _L = _H['parts'].get('100-' + _pn), _H['parts'].get('200-' + _pn)
+        if not _F or not _L: continue
+        if _F['lat0'] > _B['n'] or _F['lat0'] + _F['ny'] * _F['dlat'] < _B['s'] or _F['lon0'] > _B['e'] or _F['lon0'] + _F['nx'] * _F['dlon'] < _B['w']: continue
+        _id = f'fssol_t{_n}'; _v = {}
+        for _c, _P in (('full', _F), ('lite', _L)):
+            _b = open(os.path.join(_fd, _P['file']), 'rb').read(); open(f'{OUT}/{_id}-{_c}.wasm', 'wb').write(_b)
+            _v[_c] = dict(file=f'{_id}-{_c}.wasm', bytes=len(_b), gz=len(gzip.compress(_b, 6)), lat0=_P['lat0'], dlat=_P['dlat'], ny=_P['ny'], lon0=_P['lon0'], dlon=_P['dlon'], nx=_P['nx'],
+                          rows=_P['rows'], plane=_P['plane'], nplanes=2 + 4 * _NC, scale=0.001, res_km=_P['res_m'] / 1000.0, hours=_span)
+        layers.append(dict(id=_id, kind='tide', name='FirstShift Solent', part=_pn,
+                           note='FirstShift Solent tide model, tide only, %s part; tide constants: any moment in the next 2 months, 100 m (lite 200 m)' % _pn,
+                           consts=_cons, **_v))
+        print('fssol constants', _id, _pn, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
+
 # 19 Dec 2026 (Stuart 09:49 "Yes go", HW1, high water at the boat): sea level with the tide, a layer of its own kind 'level', one field h in
 # metres (scale 0.001) above the geoid, about mean sea level, NOT above chart datum. Hourly, same grid and window as the tidal streams.
 # An app whose code does not know the layer never receives it (tools/race_copy.sh holds it out of any Race branch whose pages do not name it).

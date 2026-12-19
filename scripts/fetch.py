@@ -1,5 +1,5 @@
 """Stage 2 data fetch for one race window. Every source is free and needs no login.
-Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwsssh ibissh nwswav ecwav bathy shom
+Usage: python3 fetch.py <source> ...   sources: ecmwf aifs gfs ukv mog nwscur ibicur nwsssh ibissh fssolc nwswav ecwav bathy shom
 Writes data/<source>.npz with arrays cropped to the race box.
 Wind: u, v (m/s) [t, y, x].  Currents: u, v (m/s).  Waves: hs (m), dir (deg from), tp (s).
 """
@@ -677,6 +677,17 @@ if __name__ == '__main__':
             if not len(hrs): raise SystemExit('shom: no hours with a St Malo high water within 6 h')
             save(s, u=U, v=V, hours=(np.array(hrs) - T0) / 3600, lat=la_a[iy], lon=lo_a[ix],
                  hw_t=np.array([h[0] for h in hws], 'f8'), hw_c=np.array([h[1] for h in hws], 'f8'))   # 16 Dec 2026 (Stuart 'App works it out'): the high waters too, for the compact form
+        elif s == 'fssolc':   # 19 Dec 2026 (Stuart 16:39 "build it ... then pass to tools"): FirstShift Solent tide constants, 100 m and 200 m,
+            # made by the solent consts job (solent-model/fitconst.py) and kept on the release solent-tide; copied as they are, pack_live.py adds them
+            SB = dict(s=50.50, n=50.95, w=-2.00, e=-0.75)
+            if BOX['n'] < SB['s'] or BOX['s'] > SB['n'] or BOX['e'] < SB['w'] or BOX['w'] > SB['e']: raise SystemExit('fssolc: no overlap with this area')
+            od = os.path.join(OUT, 'fssolc'); os.makedirs(od, exist_ok=True)
+            base = os.environ.get('FS_FSSOL_URL', 'https://github.com/stuartgreenfield/firstshift-race-forecasts/releases/download/solent-tide/')
+            H = json.loads(get(base + 'fssolc.json')); open(os.path.join(od, 'fssolc.json'), 'w').write(json.dumps(H))
+            for P in H['parts'].values():
+                b = get(base + P['file']); open(os.path.join(od, P['file']), 'wb').write(b)
+                if len(b) != P['bytes']: raise SystemExit('fssolc: %s is %d bytes, header says %d' % (P['file'], len(b), P['bytes']))
+            print('fssolc: parts', sorted(H['parts']), flush=True)
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)

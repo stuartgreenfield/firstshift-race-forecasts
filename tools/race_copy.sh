@@ -14,7 +14,7 @@ SRC=$PWD; BRANCHES=${RACE_ONLY:-live test}; HOLD=${HOLD_LIVE-ukvl ukvh shom}   #
 # 19 Dec 2026 (HW1, sea level layers nwsssh and ibissh, kind 'level'): an app whose code does not know a layer KIND fails to read pack.json
 # (router.js emptyPack has no slot for it), so these are held out of EVERY Race branch, test included, whose pages do not name them.
 # The test copy takes them as soon as a test build that knows them is on the test site; live the same after a release.
-HOLD_ALL=${HOLD_ANY-nwsssh ibissh}
+HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol}   # fssol: FirstShift Solent tide constants, layers fssol_t1 to fssol_t3 (19 Dec 2026)
 git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
 [ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
 git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
@@ -37,7 +37,7 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   OUT=$(echo $OUT)
   if [ -n "$OUT" ]; then
     RE=$(echo "$OUT" | sed 's/ /|/g')
-    FILES=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($RE)-[^/]+$")
+    FILES=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($RE)(_t[0-9]+)?-[^/]+$")   # a model may come in tiles, <id>_t<n> (fssol, 19 Dec 2026)
   fi
   if [ -z "$FILES" ]; then copy "$B" "$SRC"; return $?; fi
   echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | wc -l) files)"
@@ -50,9 +50,9 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
   for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
     NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" python3 -c '
-import json, os, sys
+import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
-m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and l.get("id") in hold)]
+m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and re.sub(r"_t[0-9]+$", "", str(l.get("id"))) in hold)]
 for k in hold: (m.get("runs") or {}).pop(k, None)
 sys.stdout.write(json.dumps(m, separators=(",", ":")))' | git -C "$SRC" hash-object -w --stdin) || return 1
     git -C "$SRC" update-index --cacheinfo 100644,"$NEWB","$P" || return 1
@@ -67,13 +67,13 @@ sys.stdout.write(json.dumps(m, separators=(",", ":")))' | git -C "$SRC" hash-obj
   # checks before copying: no held layer in any live pack, layers left, same status.json, no held files
   for P in $(git -C "$L" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
     git -C "$L" show "origin/site:$P" | HOLD="$OUT" python3 -c '
-import json, os, sys
-m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split()); ids = [l.get("id") for l in m["layers"] if isinstance(l, dict)]
+import json, os, re, sys
+m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split()); ids = [re.sub(r"_t[0-9]+$", "", str(l.get("id"))) for l in m["layers"] if isinstance(l, dict)]
 bad = hold & set(ids)
 if bad or not ids: sys.exit("version still has " + str(bad) if bad else "version has no layers")' || { echo "$B: the $B version of $P failed its check"; return 1; }
   done
   [ "$(git -C "$L" show origin/site:status.json)" = "$(git -C "$SRC" show origin/site:status.json)" ] || { echo "$B: status.json differs"; return 1; }
-  if git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)-"; then echo "$B: held files still present"; return 1; fi
+  if git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)(_t[0-9]+)?-"; then echo "$B: held files still present"; return 1; fi
   copy "$B" "$L"
 }
 

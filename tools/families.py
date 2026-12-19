@@ -15,7 +15,7 @@ FAMILIES = {
     'dwd':         ['icon'],
     'meteofrance': ['arome', 'arpege'],
     # shom: SHOM tidal atlas timed by the Copernicus sea level at St Malo (16 Dec 2026); nwsssh, ibissh: sea level for high water at the boat (19 Dec 2026, HW1)
-    'copernicus':  ['nwscur', 'ibicur', 'nwsssh', 'ibissh', 'nwswav', 'glocur', 'shom'],
+    'copernicus':  ['nwscur', 'ibicur', 'nwsssh', 'ibissh', 'nwswav', 'glocur', 'shom', 'fssolc'],   # fssolc: FirstShift Solent tide constants (19 Dec 2026)
     'mars':        ['mars'],
 }
 HEAVY = {'ecmwf', 'meteofrance'}   # a shared download first, then one job per area
