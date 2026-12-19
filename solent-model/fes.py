@@ -3,13 +3,13 @@ Licence: FES2022 heights may be used for any purpose with the credit below; regi
 distribute currents, so edge currents stay with the Copernicus constituents (harm.py).
 Credit: "The FES2022 Tide product was funded by CNES, produced by LEGOS, NOVELTIS and CLS and made freely available by AVISO".
 
-  python3 fes.py fetch       download the extrapolated FES2022b constituents from AVISO+ (FTP, login from the GitHub
+  python3 fes.py fetch       download the extrapolated FES2022b constituents from AVISO+ (SFTP, login from the GitHub
                              secrets AVISO_USER and AVISO_PASS), keep only the model box plus a margin in data/fes_box.npz,
                              delete each global file at once. With no login it says so and stops cleanly (exit 0).
   fes.tide(lat, lon, t)      heights (m) at points for unix times t, from data/fes_box.npz.
 Nothing from FES is ever committed: data/ is ignored, the job keeps fes_box.npz only in its own cache.
 The login never appears in logs or files: it is read from the environment and passed only to the FTP connection."""
-import os, sys, json, lzma, ftplib, tempfile, numpy as np
+import os, sys, json, lzma, tempfile, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOX = os.path.join(HERE, 'data', 'fes_box.npz')
 HOST = 'ftp-access.aviso.altimetry.fr'; DIR = '/auxiliary/tide_model/fes2022b/ocean_tide_extrapolated'
@@ -25,15 +25,22 @@ def fetch():
     import netCDF4
     S, N, W, E = json.load(open(os.path.join(HERE, 'config.json')))['box']
     have = dict(np.load(BOX)) if os.path.exists(BOX) else {}
-    ftp = ftplib.FTP_TLS(HOST, timeout=300); ftp.login(user, pw); ftp.prot_p(); ftp.cwd(DIR)
-    names = set(ftp.nlst())
+    # 19 Dec 2026: AVISO+'s FTP server does not offer TLS ("500 AUTH not understood", run 50491694250) and plain FTP would send the
+    # password unencrypted, so SFTP (SSH, port 2221) is used instead.
+    import paramiko
+    tr = paramiko.Transport((HOST, 2221)); tr.connect(username=user, password=pw); sftp = paramiko.SFTPClient.from_transport(tr)
+    try:
+        names = set(sftp.listdir(DIR))
+    except IOError:
+        print('FES: folder not found on the SFTP server; top level holds:', sorted(sftp.listdir('/'))[:30]); raise
+    print('FES: signed in to AVISO+ (SFTP), constituents listed:', len(names), flush=True)
     for w in WAVES:
         f = f'{w}_fes2022.nc.xz'
         if f'{w}_amp' in have: continue
         if f not in names: print('not on AVISO+:', f); continue
         with tempfile.TemporaryDirectory() as td:
             xz, nc = os.path.join(td, f), os.path.join(td, f[:-3])
-            with open(xz, 'wb') as fh: ftp.retrbinary('RETR ' + f, fh.write)
+            sftp.get(DIR + '/' + f, xz)
             with lzma.open(xz) as src, open(nc, 'wb') as dst:
                 while True:
                     b = src.read(1 << 24)
@@ -51,7 +58,7 @@ def fetch():
             d.close()
         np.savez_compressed(BOX, **have)
         print('FES', w, 'kept', have[f'{w}_amp'].shape, 'cells round the box', flush=True)
-    ftp.quit()
+    sftp.close(); tr.close()
     print('FES done:', sorted(k[:-4] for k in have if k.endswith('_amp')))
     return 0
 
