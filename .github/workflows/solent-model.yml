@@ -7,8 +7,18 @@ on:
 concurrency: { group: solent-model, cancel-in-progress: true }
 jobs:
   run:
+    # each week on its own runner (a fortnight on one runner needs about 6 h, over GitHub's limit: run 50362834762 reached 330 of 359 h),
+    # and each week twice: edges from Copernicus's forecast (full) and from the tide constituents (harm), to compare
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
+        mode: [full, harm]
+        include:
+          - { part: a, start: '2026,12,10,0', end: '2026,12,17,0' }
+          - { part: b, start: '2026,12,17,12', end: '2026,12,24,12' }
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,12 +36,15 @@ jobs:
           restore-keys: solent-data-
       - run: bash solent-model/pipeline.sh
         env:
+          SOLENT_START: ${{ matrix.start }}
+          SOLENT_END: ${{ matrix.end }}
+          SOLENT_MODE: ${{ matrix.mode }}
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: solent-model-results
+          name: solent-model-results-${{ matrix.mode }}-${{ matrix.part }}
           path: |
             solent-model/run/check.txt
             solent-model/run/tidecheck.json

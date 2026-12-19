@@ -5,8 +5,10 @@ cd "$(dirname "$0")"; mkdir -p data run
 read S N W E < <(python3 -c "import json;b=json.load(open('config.json'))['box'];print(*b)")
 [ -s data/bathy.tif ] || curl -sS -m 300 -o data/bathy.tif "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&format=image/tiff&subset=Lat($S,$N)&subset=Long($W,$E)"
 [ -s data/z0pts.npy ] || python3 z0.py | tail -8
-START=$(python3 -c "import json;print(json.load(open('config.json'))['start'])"); END=$(python3 -c "import json;print(json.load(open('config.json'))['end'])")
-MODE=$(python3 -c "import json;print(json.load(open('config.json')).get('edge_tide','full'))")
+START=${SOLENT_START:-$(python3 -c "import json;print(json.load(open('config.json'))['start'])")}; END=${SOLENT_END:-$(python3 -c "import json;print(json.load(open('config.json'))['end'])")}
+MODE=${SOLENT_MODE:-$(python3 -c "import json;print(json.load(open('config.json')).get('edge_tide','full'))")}
+echo "period $START to $END"
+
 if [ "$MODE" != full ]; then [ -s data/harm.pkl ] || python3 harm.py | tail -3; fi
 if [ "$MODE" = fes ]; then python3 fes.py fetch; [ -s data/fes_box.npz ] || { echo "no FES2022 yet: edges from the Copernicus constituents"; MODE=harm; }; fi
 echo "edge tide: $MODE"
