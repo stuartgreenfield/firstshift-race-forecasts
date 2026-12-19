@@ -3,7 +3,7 @@ Reads the hourly u, v parts (pack_uv.py) of a ~36-day tide-only run, fits at eve
     x(t) = mean + sum_k f_k(t) [a_k cos th_k(t) + b_k sin th_k(t)],  th = astronomical argument + nodal phase (pyTMD, FES convention),
 with P1 tied to K1 and K2 to S2 (equilibrium ratios 0.331 and 0.272, same phase lag), and writes the app files:
   fssolc.json   header: constituents [name, speed deg/h], per-day table (from D0, 400 days) of th at 00:00 UTC (deg) and f, parts and grids
-  fssolc-100-<part>.bin, fssolc-200.bin   int16 mm/s; per part: rows like the tide layers; planes in this order:
+  fssolc-100-<part>.bin, fssolc-200-<part>.bin (parts west, central, east)   int16 mm/s; per part: rows like the tide layers; planes in this order:
                 mean_u, mean_v, then for each constituent a_u, b_u, a_v, b_v.
 App, for cell values c: u(t) = mean_u + sum_k f_k(day) [a_u,k cos(th0_k(day) + speed_k * hours) + b_u,k sin(...)], same for v.
 Usage: python3 fitconst.py parts_dir out_dir"""
@@ -67,10 +67,15 @@ for pn, (w, e) in PARTS.items():
     xs = np.flatnonzero((lon >= w) & (lon < e))
     if not len(xs): continue
     files['100-' + pn] = write('fssolc-100-' + pn, grid[:, :, xs[0]:xs[-1] + 1], lat0, dlat, float(lon[xs[0]]), dlon)
-n2y, n2x = ny // 2, nx // 2   # 200 m: mean of the sea cells in each 2 x 2 block (at least 2 of 4)
-g4 = grid[:, :n2y * 2, :n2x * 2].reshape(Q.shape[0], n2y, 2, n2x, 2); cnt = (~np.isnan(g4[0])).sum((1, 3))
-with np.errstate(invalid='ignore'): g2 = np.where(cnt >= 2, np.nanmean(g4, (2, 4)), np.nan)
-files['200'] = write('fssolc-200', g2, lat0 + dlat / 2, dlat * 2, lon0 + dlon / 2, dlon * 2)
+def half(sub):   # 200 m: mean of the sea cells in each 2 x 2 block (at least 2 of 4)
+    npl, sy, sx = sub.shape; hy, hx = sy // 2, sx // 2; g4 = sub[:, :hy * 2, :hx * 2].reshape(npl, hy, 2, hx, 2); cnt = (~np.isnan(g4[0])).sum((1, 3))
+    with np.errstate(invalid='ignore', divide='ignore'): s = np.nansum(g4, (2, 4)) / np.maximum(cnt, 1)
+    return np.where(cnt >= 2, s, np.nan)
+for pn, (w, e) in PARTS.items():   # each part also at 200 m (the phone file); app layers fssw, fssc, fsse: full = 100 m, lite = 200 m
+    xs = np.flatnonzero((lon >= w) & (lon < e))
+    if not len(xs): continue
+    x0 = xs[0] - (xs[0] % 2); x1 = xs[-1] + 1 + ((xs[-1] + 1 - x0) % 2)
+    files['200-' + pn] = write('fssolc-200-' + pn, half(grid[:, :, x0:min(x1, nx)]), lat0 + dlat / 2, dlat * 2, float(lon[x0]) + dlon / 2, dlon * 2)
 # per-day table: th at 00:00 UTC (deg, 0..360) and f, for 400 days from D0 (the 1st of the month of the run)
 tm = time_first = t[0]; D0 = calendar.timegm(tuple(list(__import__('time').gmtime(t[0])[:2]) + [1, 0, 0, 0]))
 days = D0 + 86400.0 * np.arange(400)
