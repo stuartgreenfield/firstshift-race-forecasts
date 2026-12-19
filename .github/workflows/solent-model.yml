@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [a, b]
-        mode: [full, harm]
+        mode: [fes]   # 19 Dec 2026: FES2022 edge heights (Stuart's AVISO+ login in the secrets); full and harm done in run 50418014321
         include:
           - { part: a, start: '2026,12,10,0', end: '2026,12,17,0' }
           - { part: b, start: '2026,12,17,12', end: '2026,12,24,12' }
