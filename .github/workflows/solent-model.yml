@@ -7,6 +7,7 @@ on:
 concurrency: { group: solent-model, cancel-in-progress: true }
 jobs:
   run:
+    if: contains(github.event.head_commit.message, '[run model]')   # 19 Dec 2026: model runs only when asked, so other pushes cost nothing
     # each week on its own runner (a fortnight on one runner needs about 6 h, over GitHub's limit: run 50362834762 reached 330 of 359 h),
     # and each week twice: edges from Copernicus's forecast (full) and from the tide constituents (harm), to compare
     strategy:
@@ -34,6 +35,10 @@ jobs:
             solent-model/data/z0pts.npy
           key: solent-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py', 'solent-model/fes.py') }}
           restore-keys: solent-data-
+      - uses: actions/cache/restore@v4   # FES2022 edge heights, made by the 'fes fetch' job (never committed)
+        with:
+          path: solent-model/data/fes_box.npz
+          key: solent-fes-v1
       - run: bash solent-model/pipeline.sh
         env:
           SOLENT_START: ${{ matrix.start }}

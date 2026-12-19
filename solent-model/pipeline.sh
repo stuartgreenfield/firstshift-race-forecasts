@@ -10,7 +10,7 @@ MODE=${SOLENT_MODE:-$(python3 -c "import json;print(json.load(open('config.json'
 echo "period $START to $END"
 
 if [ "$MODE" != full ]; then [ -s data/harm.pkl ] || python3 harm.py | tail -3; fi
-if [ "$MODE" = fes ]; then python3 fes.py fetch; [ -s data/fes_box.npz ] || { echo "no FES2022 yet: edges from the Copernicus constituents"; MODE=harm; }; fi
+if [ "$MODE" = fes ]; then [ -s data/fes_box.npz ] || { echo "no FES2022 yet (the fes fetch job fills the cache): edges from the Copernicus constituents"; MODE=harm; }; fi
 echo "edge tide: $MODE"
 python3 prep.py "$START" "$END" "$MODE" run | tail -4
 python3 ports.py

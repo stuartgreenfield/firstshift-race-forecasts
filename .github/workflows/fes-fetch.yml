@@ -1,0 +1,53 @@
+# FES2022 tide heights round the Solent model box (FORECASTS window, 19 Dec 2026; Stuart chose 'Independent edge tides' 18 Dec and added
+# the AVISO+ login to the secrets 19 Dec 13:12). One SFTP download takes about 25 min (run 50510994986), so each wave has its own job,
+# 9 at a time; then the box values are put together and kept in the Actions cache 'solent-fes-v1' (never committed, never published).
+# Credit: "The FES2022 Tide product was funded by CNES, produced by LEGOS, NOVELTIS and CLS and made freely available by AVISO".
+name: fes fetch
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [solent-model]
+    paths: ['.github/workflows/fes-fetch.yml']
+jobs:
+  wave:
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        w: [m2, s2, n2, k2, 2n2, mu2, nu2, l2, t2, lambda2, eps2, r2, mks2, k1, o1, p1, q1, j1, s1, m3, m4, ms4, mn4, n4, s4, m6, m8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy netCDF4 paramiko
+      - run: mkdir -p solent-model/data && cd solent-model && python3 fes.py fetch ${{ matrix.w }} && mv data/fes_box.npz ../fes_${{ matrix.w }}.npz
+        env:
+          AVISO_USER: ${{ secrets.AVISO_USER }}
+          AVISO_PASS: ${{ secrets.AVISO_PASS }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fes-${{ matrix.w }}
+          path: fes_${{ matrix.w }}.npz
+          retention-days: 2
+  combine:
+    needs: wave
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fes-*
+          path: waves
+      - run: mkdir -p solent-model/data && cd solent-model && python3 fes.py combine $(ls ../waves/*/*.npz)
+      - uses: actions/cache/save@v4
+        with:
+          path: solent-model/data/fes_box.npz
+          key: solent-fes-v1
