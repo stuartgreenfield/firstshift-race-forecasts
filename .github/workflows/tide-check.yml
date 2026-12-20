@@ -11,7 +11,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q numpy pyTMD
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy 'pyTMD<3'
       - run: python3 tidecheck/ticon_events.py
       - name: keep the result on this branch
         run: |

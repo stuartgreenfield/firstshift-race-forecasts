@@ -1,4 +1,5 @@
 """High and low waters at tide gauges from TICON-4 constants (Hart-Davis, Dettmering, Seitz 2025, SEANOE doi:10.17882/109129, CC BY 4.0),
+# pyTMD pinned below 3 (3.x moved arguments)
 for checking FirstShift Race tide times against independent port predictions. FORECASTS, 20 Dec 2026.
 Writes tidecheck/ticon-events.json: per gauge in the app's areas, every turning point (HW, LW, including both waters of a double high water)
 between START and END (UTC), from a 5-minute harmonic prediction."""
