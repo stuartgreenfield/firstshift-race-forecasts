@@ -1,0 +1,57 @@
+# FES2022 tide heights round the Solent model box (FORECASTS window, 19 Dec 2026; Stuart chose 'Independent edge tides' 18 Dec and added
+# the AVISO+ login to the secrets 19 Dec 13:12). One SFTP download takes about 25 min (run 50510994986), so each wave has its own job,
+# 9 at a time; then the box values are put together and kept in the Actions cache 'solent-fes-v1' (never committed, never published).
+# Credit: "The FES2022 Tide product was funded by CNES, produced by LEGOS, NOVELTIS and CLS and made freely available by AVISO".
+name: fes fetch
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [solent-model]
+    paths: ['.github/workflows/fes-fetch.yml']
+jobs:
+  wave:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        w: [n2, m8]   # 20 Dec 2026: still missing after runs 50549415354 and 50559274169 (the other 25 are in cache solent-fes-v2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy netCDF4 paramiko
+      - run: mkdir -p solent-model/data && cd solent-model && python3 fes.py fetch ${{ matrix.w }} && mv data/fes_box.npz ../fes_${{ matrix.w }}.npz
+        env:
+          AVISO_USER: ${{ secrets.AVISO_USER }}
+          AVISO_PASS: ${{ secrets.AVISO_PASS }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fes-${{ matrix.w }}
+          path: fes_${{ matrix.w }}.npz
+          retention-days: 2
+  combine:
+    needs: wave
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fes-*
+          path: waves
+      - uses: actions/cache/restore@v4
+        with:
+          path: solent-model/data/fes_box.npz
+          key: solent-fes-v2
+      - run: mkdir -p solent-model/data && cd solent-model && cp data/fes_box.npz ../waves/fes_v1.npz 2>/dev/null; python3 fes.py combine $(ls ../waves/*.npz ../waves/*/*.npz 2>/dev/null)
+      - uses: actions/cache/save@v4
+        with:
+          path: solent-model/data/fes_box.npz
+          key: solent-fes-v3

@@ -23,6 +23,10 @@ int main(int argc, char **argv) {
   int *bc = malloc((size_t)nb * 8); f = fopen("run/bcells.bin", "rb"); fread(bc, 4, (size_t)nb * 2, f); fclose(f);
   float *bw = malloc((size_t)nb * 4); f = fopen("run/bw.bin", "rb"); fread(bw, 4, nb, f); fclose(f);
   float *bo = calloc(nb, 4); { FILE *fb = fopen("run/boff.bin", "rb"); if (fb) { if (fread(bo, 4, nb, fb)) {} fclose(fb); } }   /* per edge cell time offset, s (optional) */
+  /* 20 Dec 2026: optional run/mann.bin, float32 per cell, Manning n by sea-bed type (prep.py from EMODnet seabed substrate); the [manning]
+     argument then scales it (argument / 0.025), so 0.025 uses the map as it is and 0.020 makes every cell 20 per cent smoother */
+  float *mn = NULL; { FILE *fm = fopen("run/mann.bin", "rb"); if (fm) { mn = malloc(N * 4); if (fread(mn, 4, N, fm) != (size_t)N) { free(mn); mn = NULL; } fclose(fm); } }
+  double mmul = mann / 0.025; if (mn) fprintf(stderr, "Manning from run/mann.bin, scaled by %.3f\n", mmul);
   float *bd = malloc((size_t)nt * 3 * nb * 4); f = fopen("run/bdata.bin", "rb"); fread(bd, 4, (size_t)nt * 3 * nb, f); fclose(f);
   double *h = malloc(N * 8), *eta = calloc(N, 8), *u = calloc((size_t)ny * (nx + 1), 8), *v = calloc((size_t)(ny + 1) * nx, 8);
   double *un = calloc((size_t)ny * (nx + 1), 8), *vn = calloc((size_t)(ny + 1) * nx, 8);
@@ -63,7 +67,8 @@ int main(int argc, char **argv) {
       double lap = (U(j,i+1) - 2 * uc + U(j,i-1)) / (dx[j] * dx[j]) + ((j > 0 ? U(j-1,i) : uc) - 2 * uc + (j < ny - 1 ? U(j+1,i) : uc)) / (dy * dy);
       double un1 = uc + dt * (-G * (eR - eL) / dx[j] - adv + fc[j] * vb + nu * lap);
       double Df = fmax(0.5 * (fmax(D(j,i-1), 0) + fmax(D(j,i), 0)), 0.1), sp = sqrt(un1 * un1 + vb * vb);
-      un[q] = un1 / (1 + dt * G * mann * mann * sp / pow(Df, 4.0 / 3.0));
+      double nf = mn ? mmul * 0.5 * (mn[(size_t)j * nx + i - 1] + mn[(size_t)j * nx + i]) : mann;
+      un[q] = un1 / (1 + dt * G * nf * nf * sp / pow(Df, 4.0 / 3.0));
     }
     /* ---- momentum: v faces (between rows j-1 and j) ---- */
     #pragma omp parallel for schedule(static)
@@ -79,7 +84,8 @@ int main(int argc, char **argv) {
       double lap = (V(j+1,i) - 2 * vc + V(j-1,i)) / (dy * dy) + ((i > 0 ? V(j,i-1) : vc) - 2 * vc + (i < nx - 1 ? V(j,i+1) : vc)) / (dxv * dxv);
       double vn1 = vc + dt * (-G * (eN - eS) / dy - adv - 0.5 * (fc[j-1] + fc[j]) * ub + nu * lap);
       double Df = fmax(0.5 * (fmax(D(j-1,i), 0) + fmax(D(j,i), 0)), 0.1), sp = sqrt(vn1 * vn1 + ub * ub);
-      vn[q] = vn1 / (1 + dt * G * mann * mann * sp / pow(Df, 4.0 / 3.0));
+      double nf = mn ? mmul * 0.5 * (mn[(size_t)(j - 1) * nx + i] + mn[(size_t)j * nx + i]) : mann;
+      vn[q] = vn1 / (1 + dt * G * nf * nf * sp / pow(Df, 4.0 / 3.0));
     }
     /* open edges: zero-gradient normal velocity; north edge closed */
     for (int j = 0; j < ny; j++) { un[(size_t)j * (nx + 1)] = L(j,0) ? 0 : un[(size_t)j * (nx + 1) + 1]; un[(size_t)j * (nx + 1) + nx] = L(j,nx-1) ? 0 : un[(size_t)j * (nx + 1) + nx - 1]; }

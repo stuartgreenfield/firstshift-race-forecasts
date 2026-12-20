@@ -18,7 +18,7 @@ WAVES = ['m2', 's2', 'n2', 'k2', '2n2', 'mu2', 'nu2', 'l2', 't2', 'lambda2', 'ep
          'k1', 'o1', 'p1', 'q1', 'j1', 's1', 'm3', 'm4', 'ms4', 'mn4', 'n4', 's4', 'm6', 'm8']
 MARGIN = 0.25   # degrees round the model box
 
-def fetch():
+def fetch(only=None):
     user, pw = os.environ.get('AVISO_USER', ''), os.environ.get('AVISO_PASS', '')
     if not user or not pw:
         print('FES skipped: the GitHub secrets AVISO_USER and AVISO_PASS are not set (Stuart, FC20)'); return 0
@@ -28,13 +28,21 @@ def fetch():
     # 19 Dec 2026: AVISO+'s FTP server does not offer TLS ("500 AUTH not understood", run 50491694250) and plain FTP would send the
     # password unencrypted, so SFTP (SSH, port 2221) is used instead.
     import paramiko
-    tr = paramiko.Transport((HOST, 2221)); tr.connect(username=user, password=pw); sftp = paramiko.SFTPClient.from_transport(tr)
+    import time as _t
+    for _try in range(6):   # 20 Dec 2026: AVISO+ sometimes times out a connection (n2, m8 in runs 50549415354, 50559274169); wait and try again
+        try:
+            tr = paramiko.Transport((HOST, 2221)); tr.connect(username=user, password=pw); break
+        except Exception as e:
+            print('FES: connection attempt', _try + 1, 'failed:', type(e).__name__, flush=True)
+            if _try == 5: raise
+            _t.sleep(60 * (_try + 1))
+    sftp = paramiko.SFTPClient.from_transport(tr)
     try:
         names = set(sftp.listdir(DIR))
     except IOError:
         print('FES: folder not found on the SFTP server; top level holds:', sorted(sftp.listdir('/'))[:30]); raise
     print('FES: signed in to AVISO+ (SFTP), constituents listed:', len(names), flush=True)
-    for w in WAVES:
+    for w in (only or WAVES):
         f = f'{w}_fes2022.nc.xz'
         if f'{w}_amp' in have: continue
         if f not in names: print('not on AVISO+:', f); continue
@@ -86,6 +94,15 @@ def tide(plat, plon, t):
     hc = np.array(hc)
     return predict(names, np.abs(hc), np.degrees(-np.angle(hc)) % 360, t)
 
+def combine(paths):   # 19 Dec 2026: the waves are fetched in parallel jobs (one SFTP download takes about 25 min); put them together
+    have = {}
+    for q in paths:
+        z = dict(np.load(q)); have.update(z)
+    np.savez_compressed(BOX, **have); print('FES combined:', sorted(k[:-4] for k in have if k.endswith('_amp')))
+
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == 'fetch':   # fetch one wave: python3 fes.py fetch m2 (writes data/fes_box.npz with that wave only)
+        sys.exit(fetch([sys.argv[2]]))
     if len(sys.argv) > 1 and sys.argv[1] == 'fetch': sys.exit(fetch())
+    if len(sys.argv) > 2 and sys.argv[1] == 'combine': sys.exit(combine(sys.argv[2:]))
     print(__doc__)

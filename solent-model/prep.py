@@ -69,6 +69,14 @@ json.dump(hdr, open(OUT + '/hdr.json', 'w'))
 # per edge-cell time offset (s): Copernicus's tide found late on some edges (Records, 18 Dec); config gives west / south / east offsets
 ow, os_, oe = CFG.get('edge_offset_s_fes', [0, 0, 0]) if MODE == 'fes' else CFG.get('edge_offset_s', [0, 1500, 1500]); off = np.where(cells[:, 1] < SP, ow, np.where(cells[:, 1] >= nx - SP, oe, os_)).astype('<f4')
 ramp = np.clip((lon[cells[:, 1]] - lon[0]) / CFG.get('edge_ramp_deg', 0.30), 0, 1); off = np.where(cells[:, 1] < SP, ow, ow + (off - ow) * ramp).astype('<f4')
+if MODE == 'fes' and CFG.get('fes_shift_currents', True):
+    # 20 Dec 2026: FES gives heights only; the edge currents still come from the Copernicus constituents, whose tide is late on the south and
+    # east edges. Shift those currents by the same correction used for Copernicus (edge_offset_s, ramped), so heights and currents agree in time.
+    cw, cs, ce = CFG.get('edge_offset_s', [0, 1500, 1500]); oc = np.where(cells[:, 1] < SP, cw, np.where(cells[:, 1] >= nx - SP, ce, cs)).astype('f8')
+    oc = np.where(cells[:, 1] < SP, cw, cw + (oc - cw) * ramp)
+    for b in range(len(cells)):
+        if oc[b]: Ub[:, b] = np.interp(t + oc[b], t, Ub[:, b]); Vb[:, b] = np.interp(t + oc[b], t, Vb[:, b])
+    print('FES mode: edge currents shifted by up to %.0f s to match the FES heights' % oc.max(), flush=True)
 off.tofile(OUT + '/boff.bin')
 h.astype('<f4').tofile(OUT + '/h.bin'); cells.astype('<i4').tofile(OUT + '/bcells.bin'); wt.astype('<f4').tofile(OUT + '/bw.bin')
 np.stack([Eb, Ub, Vb], 1).astype('<f4').tofile(OUT + '/bdata.bin')   # [nt][3][nb]
