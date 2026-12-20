@@ -1,0 +1,13 @@
+name: tide check (port tables)
+on:
+  push:
+    branches: [tide-check]
+    paths: ['tidecheck/**', '.github/workflows/tide-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pyTMD
+      - run: python3 tidecheck/peek.py
