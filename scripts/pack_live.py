@@ -24,6 +24,16 @@ now_h = (time.time() - T0) / 3600
 h0 = max(0, int(np.floor(now_h - 1))); h1 = int(static['course'].get('hours', 48))
 print('window', h0, h1, 'hours after', time.strftime('%Y-%m-%d %H:%MZ', time.gmtime(T0)))
 
+# 20 Dec 2026 (Stuart 20:56 "Ok agree get this done", research option 4): FS_LEAN=1 stores wind at 0.05 m/s and tidal streams at
+# 0.005 m/s instead of 0.01 and 0.001. Measured on the 20 Dec Channel files: about 40% less on the wire, largest error 0.02 m/s wind,
+# 0.002 m/s tide. The app takes the scale from each layer, so no app change. Off by default until switched on after release 109.
+LEAN = os.environ.get('FS_LEAN', '0') == '1'
+def lean(kind, sc):
+    if not LEAN: return sc
+    if kind in ('wind', 'ens'): return {k: (0.05 if k in ('u', 'v') else v) for k, v in sc.items()}
+    if kind == 'tide': return {k: (0.005 if k in ('u', 'v') else v) for k, v in sc.items()}
+    return sc
+
 def pack_layer(lid, v, la, lo, hours, fields, scale, cell_nm, lo_h=None):
     lo_h = h0 - 3 if lo_h is None else lo_h   # 12 Dec 2026: tide layers pass the start of their model run (see add)
     keep = [i for i, h in enumerate(hours) if lo_h <= h <= h1 + 3]
@@ -64,6 +74,7 @@ layers = []; runs = {}
 try: RECV = json.load(open(f'{D}/received.json'))
 except Exception: RECV = {}
 def add(kind, k, name, note, keys, sc, sp, ev):
+    sc = lean(kind, sc)
     z = load(k)
     if z is None: print('skip', k); return
     cell = lambda la, lo: max(abs(la[1] - la[0]) * 60, abs(lo[1] - lo[0]) * 60 * K)
