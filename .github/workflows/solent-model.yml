@@ -38,7 +38,7 @@ jobs:
       - uses: actions/cache/restore@v4   # FES2022 edge heights, made by the 'fes fetch' job (never committed)
         with:
           path: solent-model/data/fes_box.npz
-          key: solent-fes-v2
+          key: solent-fes-v3
       - run: bash solent-model/pipeline.sh
         env:
           SOLENT_START: ${{ matrix.start }}

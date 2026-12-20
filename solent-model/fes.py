@@ -28,7 +28,15 @@ def fetch(only=None):
     # 19 Dec 2026: AVISO+'s FTP server does not offer TLS ("500 AUTH not understood", run 50491694250) and plain FTP would send the
     # password unencrypted, so SFTP (SSH, port 2221) is used instead.
     import paramiko
-    tr = paramiko.Transport((HOST, 2221)); tr.connect(username=user, password=pw); sftp = paramiko.SFTPClient.from_transport(tr)
+    import time as _t
+    for _try in range(6):   # 20 Dec 2026: AVISO+ sometimes times out a connection (n2, m8 in runs 50549415354, 50559274169); wait and try again
+        try:
+            tr = paramiko.Transport((HOST, 2221)); tr.connect(username=user, password=pw); break
+        except Exception as e:
+            print('FES: connection attempt', _try + 1, 'failed:', type(e).__name__, flush=True)
+            if _try == 5: raise
+            _t.sleep(60 * (_try + 1))
+    sftp = paramiko.SFTPClient.from_transport(tr)
     try:
         names = set(sftp.listdir(DIR))
     except IOError:

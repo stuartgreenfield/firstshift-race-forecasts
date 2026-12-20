@@ -12,11 +12,11 @@ jobs:
   wave:
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
-        w: [n2, t2, m8]   # 20 Dec 2026: the three that failed to connect in run 50549415354 (the other 24 are in cache solent-fes-v1)
+        w: [n2, m8]   # 20 Dec 2026: still missing after runs 50549415354 and 50559274169 (the other 25 are in cache solent-fes-v2)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,9 +49,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: solent-model/data/fes_box.npz
-          key: solent-fes-v1
+          key: solent-fes-v2
       - run: mkdir -p solent-model/data && cd solent-model && cp data/fes_box.npz ../waves/fes_v1.npz 2>/dev/null; python3 fes.py combine $(ls ../waves/*.npz ../waves/*/*.npz 2>/dev/null)
       - uses: actions/cache/save@v4
         with:
           path: solent-model/data/fes_box.npz
-          key: solent-fes-v2
+          key: solent-fes-v3
