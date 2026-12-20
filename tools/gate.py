@@ -107,8 +107,12 @@ def decide_family(fam, models, status, now=None, tried=None):
     # 'tried' is when the dispatcher last started this family.
     # 10 Dec 2026: the Copernicus store check never fired in a day of running (only the planned times did), while the old job takes Copernicus
     # every hour. So Copernicus is tried every hour too; the packer publishes only if its data changed.
-    if fam == 'copernicus' and (not tried or now - tried >= 55 * 60):
-        return True, 'copernicus hourly try (publishes only if the data changed)'
+    # 20 Dec 2026 (research option 7, Stuart 20:56 "Ok agree get this done"): the Copernicus forecasts change once a day (NW Shelf and IBI
+    # "Daily, 12:00 UTC", arriving here about 19:30 UTC), but the hourly try ran the family 32 times in 24 h (19 to 20 Dec), each with an
+    # area job per area, mostly only to move the pack window. Every 6 hours keeps the window fresh (36 h of past tide are kept) and the
+    # store check and planned times below still catch the new run the same evening.
+    if fam == 'copernicus' and (not tried or now - tried >= 6 * 3600 - 5 * 60):
+        return True, 'copernicus 6-hourly try (publishes only if the data changed)'
     if fam == 'mars':
         due = time.strftime('%Y%m%d%H', time.gmtime((now - 6 * 3600) // 21600 * 21600))
         if have.get('mars', '') < due and (not tried or now - tried >= 55 * 60):
