@@ -2,9 +2,9 @@ name: solent model (test only)
 # Runs only on pushes to the solent-model branch, never on main. Nothing is published: results are kept as an artifact.
 on:
   push:
-    branches: [solent-model]
+    branches: [solent-model, solent-seabed]   # solent-seabed: friction by sea-bed type (20 Dec 2026)
     paths: ['solent-model/**', '.github/workflows/solent-model.yml']
-concurrency: { group: solent-model, cancel-in-progress: true }
+concurrency: { group: 'solent-model-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   run:
     if: contains(github.event.head_commit.message, '[run model]')   # 19 Dec 2026: model runs only when asked, so other pushes cost nothing
@@ -14,7 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [a, b]
-        mode: [fes]   # 19 Dec 2026: FES2022 edge heights (Stuart's AVISO+ login in the secrets); full and harm done in run 50418014321
+        mode: [harm]   # 20 Dec 2026, branch solent-seabed: constituent edges (the FES cache lives on branch solent-model); baseline harm a -9/17, b +9/18 (run 50418014321)
+        mann: ['0.020', '0.025', '0.030']   # scale of the sea-bed Manning map (0.025 = map as it is)
         include:
           - { part: a, start: '2026,12,10,0', end: '2026,12,17,0' }
           - { part: b, start: '2026,12,17,12', end: '2026,12,24,12' }
@@ -44,12 +45,14 @@ jobs:
           SOLENT_START: ${{ matrix.start }}
           SOLENT_END: ${{ matrix.end }}
           SOLENT_MODE: ${{ matrix.mode }}
+          SOLENT_SEABED: '1'
+          SOLENT_MANN: ${{ matrix.mann }}
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: solent-model-results-${{ matrix.mode }}-${{ matrix.part }}
+          name: solent-model-results-${{ matrix.mode }}-${{ matrix.part }}-${{ matrix.mann }}
           path: |
             solent-model/run/check.txt
             solent-model/run/tidecheck.json
