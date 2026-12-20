@@ -2,11 +2,11 @@ name: seabed probe
 on:
   push:
     branches: [solent-seabed]
-    paths: ['solent-model/seabed_probe.py', '.github/workflows/seabed-probe.yml']
+    paths: ['solent-model/seabed.py', 'solent-model/seabed_probe.py', '.github/workflows/seabed-probe.yml']
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python3 solent-model/seabed_probe.py
+      - run: pip install rasterio numpy && python3 solent-model/seabed_probe.py
