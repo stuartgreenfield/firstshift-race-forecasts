@@ -15,7 +15,7 @@ jobs:
       matrix:
         part: [a, b]
         mode: [harm]   # 20 Dec 2026, branch solent-seabed: constituent edges (the FES cache lives on branch solent-model); baseline harm a -9/17, b +9/18 (run 50418014321)
-        mann: ['0.020', '0.025', '0.030']   # scale of the sea-bed Manning map (0.025 = map as it is)
+        mann: ['0.025']   # scale of the sea-bed Manning map (0.025 = map as it is)
         include:
           - { part: a, start: '2026,12,10,0', end: '2026,12,17,0' }
           - { part: b, start: '2026,12,17,12', end: '2026,12,24,12' }
@@ -46,6 +46,7 @@ jobs:
           SOLENT_END: ${{ matrix.end }}
           SOLENT_MODE: ${{ matrix.mode }}
           SOLENT_SEABED: '1'
+          SOLENT_PORT_MINDEPTH: '5'
           SOLENT_MANN: ${{ matrix.mann }}
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
