@@ -6,8 +6,8 @@ name: solent consts
 on:
   workflow_dispatch: {}
   push:
-    branches: [solent-layer]
-    paths: ['.github/workflows/solent-consts.yml', 'solent-model/fitconst.py', 'solent-model/pack_uv.py']
+    branches: [solent-heights]
+    paths: ['solent-model/CONSTS-RUN.md']   # 20 Dec: runs only when this file is touched (rebuild on Stuart's "Go, test only if better")
 permissions:
   contents: write
 concurrency:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q numpy rasterio numcodecs utide pyTMD netCDF4
+      - run: pip install -q numpy rasterio numcodecs utide "pyTMD==3.0.9" netCDF4
       - uses: actions/cache@v4
         with:
           path: |
@@ -41,7 +41,7 @@ jobs:
         run: |
           B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 6 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 6 * 86400 ))
           S=$(date -u -d @$S0 +%Y,%-m,%-d,%-H); E=$(date -u -d @$E0 +%Y,%-m,%-d,%-H)
-          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 bash solent-model/pipeline.sh
+          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.025 bash solent-model/pipeline.sh
           cd solent-model && python3 pack_uv.py run ../uv_part${{ matrix.part }}.npz
       - uses: actions/upload-artifact@v4
         with:
@@ -57,13 +57,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q numpy pyTMD
+      - run: pip install -q numpy "pyTMD==3.0.9"
       - uses: actions/download-artifact@v4
         with:
           pattern: uv-part-*
           path: parts
       - run: python3 solent-model/fitconst.py parts out
       - name: publish on the release solent-tide
+        if: ${{ vars.SOLENT_PUBLISH != 'no' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

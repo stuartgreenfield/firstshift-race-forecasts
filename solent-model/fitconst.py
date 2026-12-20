@@ -6,6 +6,10 @@ with P1 tied to K1 and K2 to S2 (equilibrium ratios 0.331 and 0.272, same phase 
   fssolc-100-<part>.bin, fssolc-200-<part>.bin (parts west, central, east)   int16 mm/s; per part: rows like the tide layers; planes in this order:
                 mean_u, mean_v, then for each constituent a_u, b_u, a_v, b_v.
 App, for cell values c: u(t) = mean_u + sum_k f_k(day) [a_u,k cos(th0_k(day) + speed_k * hours) + b_u,k sin(...)], same for v.
+20 Dec 2026 (Stuart chose "Solent HW/LW from our model"): sea level fitted the same way when the parts carry z, written as a
+separate layer so the stream files above stay exactly as the test app reads them:
+  fssolh.json, fssolh-200.bin   int16 mm about mean sea level, whole box at 200 m; planes mean_z, then per constituent a_z, b_z
+App: z(t) = mean_z + sum_k f_k(day) [a_z,k cos(th0_k(day) + speed_k * hours) + b_z,k sin(...)]  (th0, f and speeds as in fssolc.json)
 Usage: python3 fitconst.py parts_dir out_dir"""
 import sys, os, glob, json, calendar, numpy as np, pyTMD.constituents as C
 PD, OD = sys.argv[1], sys.argv[2]; os.makedirs(OD, exist_ok=True)
@@ -35,7 +39,8 @@ def design(tt):
     return np.stack(cols, 1)
 A = design(t); Ap = np.linalg.pinv(A)
 res = {}
-for comp in ('u', 'v'):
+HAVE_Z = all('z' in p.files for p in P)
+for comp in (('u', 'v', 'z') if HAVE_Z else ('u', 'v')):
     Y = np.concatenate([onmask(p, comp).astype(np.float32) for p in P])[order][first]
     X = (Ap @ Y).astype(np.float32); res[comp] = X
     fit = A @ X; rms = np.sqrt(np.mean((Y - fit) ** 2, 0)); print(comp, 'rms residual mm/s: median %.0f, 95%% %.0f' % (np.median(rms), np.percentile(rms, 95)), flush=True)
@@ -87,6 +92,18 @@ hdr = dict(id='fssolc', name='FirstShift Solent tide constants', units='mm/s', s
            d0=int(D0), th0=np.round(th0, 3).tolist(), f=np.round(pf, 4).tolist(), parts=files, run=[float(t[0]), float(t[-1])])
 json.dump(hdr, open(os.path.join(OD, 'fssolc.json'), 'w'))
 for k, v in files.items(): print('file', k, v['file'], '%.1f MB' % (v['bytes'] / 1e6), v['ny'], 'x', v['nx'], 'res', v['res_m'])
+if HAVE_Z:   # heights layer: mean_z, then a_z, b_z per constituent; 200 m whole box
+    zpl = [res['z'][0]]
+    for n in ALL: a, b = coef('z', n); zpl += [a, b]
+    QZ = np.clip(np.round(np.stack(zpl)), -32767, 32767).astype(np.int16)
+    gz = np.full((QZ.shape[0], ny, nx), np.nan, np.float32); gz[:, mask] = QZ
+    x1 = nx - (nx % 2)
+    fz = write('fssolh-200', half(gz[:, :, :x1]), lat0 + dlat / 2, dlat * 2, lon0 + dlon / 2, dlon * 2)
+    json.dump(dict(id='fssolh', name='FirstShift Solent tide heights', units='mm about mean sea level', scale=0.001,
+                   note='FirstShift Solent tide model, tide only, sea level; same constituents, th0, f and speeds as fssolc.json',
+                   constituents=hdr['constituents'], planes='mean_z, then per constituent a_z, b_z', d0=int(D0), th0=hdr['th0'], f=hdr['f'],
+                   grid=fz, run=hdr['run']), open(os.path.join(OD, 'fssolh.json'), 'w'))
+    print('file heights', fz['file'], '%.1f MB' % (fz['bytes'] / 1e6), fz['ny'], 'x', fz['nx'])
 # self-check: the app formula from the header reproduces the fit at the run's own hours
 def app_u(cell_planes, tt):
     out = np.full(len(tt), cell_planes[0], float); d = ((tt - D0) // 86400).astype(int); hrs = (tt - D0 - d * 86400) / 3600.0
