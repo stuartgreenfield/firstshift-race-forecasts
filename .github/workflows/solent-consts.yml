@@ -68,6 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view solent-tide >/dev/null 2>&1 || gh release create solent-tide --title "FirstShift Solent tide layer" --notes "FirstShift Solent tide model files (test only)." --latest=false
-          gh release upload solent-tide out/* --clobber
+          # 20 Dec: to a staging release, so the test app (which reads solent-tide) is untouched during release 109; promoted on Stuart's go
+          gh release view solent-tide-next >/dev/null 2>&1 || gh release create solent-tide-next --title "FirstShift Solent tide layer (next, staging)" --notes "Staging copy for checks; the apps read solent-tide." --latest=false --prerelease
+          gh release upload solent-tide-next out/* --clobber
           ls -la out
