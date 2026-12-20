@@ -17,8 +17,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CACHE = os.path.join(HERE, '.
 D = dt.datetime.strptime(sys.argv[1], '%Y-%m-%d') if len(sys.argv) > 1 else dt.datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
 T0 = D.replace(tzinfo=dt.timezone.utc).timestamp(); SPAN = 48   # hours checked from 00:00 UTC on the day
 def gh(path, raw=False):
-    cmd = ['gh', 'api'] + (['-H', 'Accept: application/vnd.github.raw'] if raw else []) + [path]
-    return subprocess.run(cmd, check=True, capture_output=True).stdout
+    try:
+        cmd = ['gh', 'api'] + (['-H', 'Accept: application/vnd.github.raw'] if raw else []) + [path]
+        return subprocess.run(cmd, check=True, capture_output=True).stdout
+    except Exception:   # no gh: the repository is public, so the plain API works
+        import urllib.request
+        h = {'User-Agent': 'FirstShift-tide-check', 'Accept': 'application/vnd.github.raw' if raw else 'application/vnd.github+json'}
+        return urllib.request.urlopen(urllib.request.Request('https://api.github.com/' + path, headers=h), timeout=120).read()
 tree = json.loads(gh(f'repos/{REPO}/git/trees/{BR}?recursive=1'))['tree']
 blobs = {t['path']: t['sha'] for t in tree if t['type'] == 'blob'}
 def fetch(path):
