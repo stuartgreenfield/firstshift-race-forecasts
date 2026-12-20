@@ -55,6 +55,17 @@ for g in G.values():
 print('constituents not known to pyTMD (left out):', dict(skipped))
 json.dump(dict(source='TICON-4, Hart-Davis, Dettmering and Seitz (2025), SEANOE, doi:10.17882/109129, CC BY 4.0',
                start=START.isoformat(), end=END.isoformat(), gauges=out), open('tidecheck/ticon-events.json', 'w'))
+# compact constants for the daily check: gauges with no flagged issues, one per place (longest record within 1 km)
+keep = []
+for g in sorted(G.values(), key=lambda g: -g['years']):
+    if 'no obvious' not in g['quality'].lower(): continue
+    if any(abs(g['lat'] - k['lat']) < 0.009 and abs(g['lon'] - k['lon']) < 0.014 for k in keep): continue
+    keep.append(g)
+json.dump(dict(source='TICON-4, Hart-Davis, Dettmering and Seitz (2025), SEANOE, doi:10.17882/109129, CC BY 4.0. Amplitude m, Greenwich phase lag deg.',
+               gauges=[dict(name=g['name'], lat=g['lat'], lon=g['lon'], country=g['country'], years=g['years'],
+                            con={k: [round(a, 4), round(p, 2)] for k, (a, p) in g['con'].items()}) for g in keep]),
+          open('tidecheck/ticon-areas.json', 'w'), separators=(',', ':'))
+print('gauges kept for the daily check', len(keep))
 for n in ('dover-dov-gbr-bodc', 'brest-3-fra-refmar'):
     g = [o for o in out if o['name'] == n]
     if g: print(n, [e for e in g[0]['events'] if e[1].startswith('2026-12-20')])

@@ -18,4 +18,4 @@ jobs:
       - name: keep the result on this branch
         run: |
           git config user.name "FirstShift forecasts"; git config user.email "actions@users.noreply.github.com"
-          git add tidecheck/ticon-events.json && git commit -qm "tide check: TICON-4 gauge high and low waters" && git push -q || true
+          git add tidecheck/ticon-events.json tidecheck/ticon-areas.json && git commit -qm "tide check: TICON-4 gauge high and low waters" && git push -q || true
