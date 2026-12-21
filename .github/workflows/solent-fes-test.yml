@@ -1,0 +1,83 @@
+# FirstShift Solent tide constants (fssolc), FORECASTS window 19 Dec 2026. Stuart 16:39 "lets get this built to integrate in to the test
+# site as soon as possible", then "Both with explained options in settings". A 36-day tide-only run of our Solent model in 6 parallel parts
+# (6 days each after a 12 h spin-up), then the tide-constant fit at every ~100 m sea cell (fitconst.py). The files go on the release
+# solent-tide; the app works the stream out for any date from them. Test branch only until Stuart's go.
+name: solent FES edge test (private check, nothing FES-derived published in readable form)
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [solent-model]
+    paths: ['fes-test/RUN.md']   # 20 Dec: runs only when this file is touched (rebuild on Stuart's "Go, test only if better")
+permissions:
+  contents: write
+concurrency:
+  group: solent-fes-test
+  cancel-in-progress: true
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # 21 Dec 20:25: leave plenty of GitHub job slots (20 at once) for the live forecasts; the ECMWF family alone uses about 11
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]   # 21 Dec 2026 (Stuart: 18 parts): 2 days each, about 1 h instead of 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy rasterio numcodecs utide "pyTMD==3.0.9" netCDF4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            solent-model/data/harm.pkl
+            solent-model/data/bathy.tif
+            solent-model/data/z0pts.npy
+          key: solent-fesconsts-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py') }}
+          restore-keys: |
+            solent-fesconsts-data-
+            solent-data-
+      - uses: actions/cache/restore@v4   # FES2022 edge heights from the 'fes fetch' job on this branch (never committed)
+        with:
+          path: solent-model/data/fes_box.npz
+          key: solent-fes-v3
+      - name: model run, 2 days of the 36
+        run: |
+          B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 2 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 2 * 86400 ))
+          S=$(date -u -d @$S0 +%Y,%-m,%-d,%-H); E=$(date -u -d @$E0 +%Y,%-m,%-d,%-H)
+          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=fes SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.015 bash solent-model/pipeline.sh 2>&1 | tee run.log
+          grep -q 'edge tide: fes' run.log || { echo 'FES edges not used: stopping'; exit 1; }
+          cd solent-model && python3 pack_uv.py run ../uv_part${{ matrix.part }}.npz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uv-part-${{ matrix.part }}
+          path: uv_part${{ matrix.part }}.npz
+          retention-days: 7
+  fit:
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy "pyTMD==3.0.9"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: uv-part-*
+          path: parts
+      - run: python3 solent-model/fitconst.py parts out
+      - name: encrypt and publish (only the holder of the private key can read it; FES-derived values are not published in readable form)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf fes_out.tgz -C out .
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in fes_out.tgz -out fes_out.tgz.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey fes-test/check_pub.pem -in k.txt -out k.enc
+          rm -f k.txt fes_out.tgz; rm -rf out
+          T=solent-fes-test-enc
+          gh release view $T >/dev/null 2>&1 || gh release create $T --title "Solent FES edge test (encrypted, private check)" --notes "Encrypted; not for use." --latest=false --prerelease
+          gh release upload $T fes_out.tgz.enc k.enc --clobber

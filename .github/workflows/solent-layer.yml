@@ -1,0 +1,47 @@
+# FirstShift Solent tide layer (fssol), FORECASTS window 19 Dec 2026. Stuart 16:39: "lets get this built to integrate in to the test site
+# as soon as possible". Runs our Solent model tide-only (edges from tide constituents) from 36 h before now to 150 h ahead, makes the
+# 200 m hourly layer file and puts it on the release "solent-tide" as fssol.npz. The forecast job's area step (scripts/fetch.py, source
+# fssol) takes it from there for the solent-area and channel-area packs; the Race copy holds it out of any app whose code does not know it.
+name: solent layer
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [solent-layer]   # test runs from the branch before main
+    paths: ['solent-model/**', '.github/workflows/solent-layer.yml']
+  schedule:
+    - cron: '17 1 * * *'   # daily 01:17 UTC (runs only from the default branch)
+permissions:
+  contents: write
+concurrency:
+  group: solent-layer
+  cancel-in-progress: false
+jobs:
+  layer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy rasterio numcodecs utide pyTMD netCDF4 paramiko
+      - uses: actions/cache@v4
+        with:
+          path: |
+            solent-model/data/harm.pkl
+            solent-model/data/bathy.tif
+            solent-model/data/z0pts.npy
+          key: solent-layer-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py') }}
+          restore-keys: solent-layer-data-
+      - name: model run
+        run: |
+          S=$(date -u -d "@$(( ($(date -u +%s) / 3600 - 36 - 12) * 3600 ))" +%Y,%-m,%-d,%-H)   # 36 h back plus the 12 h spin-up
+          E=$(date -u -d "@$(( ($(date -u +%s) / 3600 + 150) * 3600 ))" +%Y,%-m,%-d,%-H)
+          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_LAYER=$PWD/fssol.npz bash solent-model/pipeline.sh
+      - name: publish fssol.npz on the release solent-tide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view solent-tide >/dev/null 2>&1 || gh release create solent-tide --title "FirstShift Solent tide layer" --notes "fssol.npz: FirstShift Solent tide model, 200 m hourly, tide only. Rebuilt daily by the solent layer job; read by the forecast job." --latest=false
+          gh release upload solent-tide fssol.npz --clobber
+          echo "published fssol.npz $(du -h fssol.npz | cut -f1)"
