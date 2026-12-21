@@ -10,3 +10,4 @@ area: lizard
 area: lands-end
 area: fastnet
 area: alderney
+area: fastnet
