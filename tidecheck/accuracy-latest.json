@@ -1,0 +1,2395 @@
+{
+ "date": "2026-12-20",
+ "branch": "site",
+ "areas": {
+  "biscay-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 18,
+   "hw_typical": 6,
+   "lw_typical": 10,
+   "over30": [],
+   "all": [
+    {
+     "name": "brest-822-fra-uhslc_fd",
+     "lat": 48.383,
+     "lon": -4.5,
+     "hw": -1,
+     "lw": 2
+    },
+    {
+     "name": "saint_nazaire-37-fra-refmar",
+     "lat": 47.266862,
+     "lon": -2.20155,
+     "hw": -4,
+     "lw": 3
+    },
+    {
+     "name": "le_conquet-152-fra-refmar",
+     "lat": 48.359098,
+     "lon": -4.78075,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "port_tudy-71-fra-refmar",
+     "lat": 47.644274,
+     "lon": -3.445852,
+     "hw": 9,
+     "lw": 10
+    },
+    {
+     "name": "saint_gildas-36-fra-refmar",
+     "lat": 47.140383,
+     "lon": -2.24635,
+     "hw": 8,
+     "lw": 14
+    },
+    {
+     "name": "roscoff-54-fra-refmar",
+     "lat": 48.718426,
+     "lon": -3.965679,
+     "hw": 5,
+     "lw": 2
+    },
+    {
+     "name": "la_rochelle_la_pallice-34-fra-refmar",
+     "lat": 46.158501,
+     "lon": -1.22065,
+     "hw": -7,
+     "lw": 19
+    },
+    {
+     "name": "larochelletg_60minute-lar-fra-cmems",
+     "lat": 46.148701,
+     "lon": -1.2259,
+     "hw": -7,
+     "lw": 18
+    },
+    {
+     "name": "les_sables_d_olonne-62-fra-refmar",
+     "lat": 46.497358,
+     "lon": -1.793528,
+     "hw": 6,
+     "lw": 11
+    },
+    {
+     "name": "saint_malo-410-fra-refmar",
+     "lat": 48.640812,
+     "lon": -2.028103,
+     "hw": -10,
+     "lw": 3
+    },
+    {
+     "name": "le_crouesty-185-fra-refmar",
+     "lat": 47.542676,
+     "lon": -2.895167,
+     "hw": 8,
+     "lw": 13
+    },
+    {
+     "name": "concarneau-160-fra-refmar",
+     "lat": 47.873549,
+     "lon": -3.907207,
+     "hw": 9,
+     "lw": 9
+    },
+    {
+     "name": "benodetvigicruestg_06minute-ben-fra-cmems",
+     "lat": 47.88092,
+     "lon": -4.11598,
+     "hw": 1,
+     "lw": 4
+    },
+    {
+     "name": "ile_d_aix-189-fra-refmar",
+     "lat": 46.007357,
+     "lon": -1.174341,
+     "hw": -7,
+     "lw": 20
+    },
+    {
+     "name": "saint_quay_portrieux-506-fra-refmar",
+     "lat": 48.6475,
+     "lon": -2.818056,
+     "hw": -3,
+     "lw": 1
+    },
+    {
+     "name": "herbaudiere-198-fra-refmar",
+     "lat": 47.024943,
+     "lon": -2.298913,
+     "hw": 11,
+     "lw": 15
+    },
+    {
+     "name": "audierne_port-6305-fra-refmar",
+     "lat": 48.02155,
+     "lon": -4.537583,
+     "hw": 0,
+     "lw": -1
+    },
+    {
+     "name": "aiguillon_sur_mer-6257-fra-refmar",
+     "lat": 46.335,
+     "lon": -1.316389,
+     "hw": 0,
+     "lw": 20
+    }
+   ]
+  },
+  "celtic-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 26,
+   "hw_typical": 6,
+   "lw_typical": 8,
+   "over30": [
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "castletownbere-835-irl-uhslc_fd",
+     "lat": 51.533,
+     "lon": -9.183,
+     "hw": 19,
+     "lw": 37
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 10,
+     "lw": 36
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    },
+    {
+     "name": "avonmouth-avo-gbr-bodc",
+     "lat": 51.50775,
+     "lon": -2.71275,
+     "hw": 8,
+     "lw": 31
+    }
+   ],
+   "all": [
+    {
+     "name": "brest-822-fra-uhslc_fd",
+     "lat": 48.383,
+     "lon": -4.5,
+     "hw": -1,
+     "lw": 2
+    },
+    {
+     "name": "newlyn-new-gbr-bodc",
+     "lat": 50.103,
+     "lon": -5.54275,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "milford_haven-mha-gbr-bodc",
+     "lat": 51.707389,
+     "lon": -5.051778,
+     "hw": -2,
+     "lw": 1
+    },
+    {
+     "name": "fishguard-fis-gbr-bodc",
+     "lat": 52.013222,
+     "lon": -4.98375,
+     "hw": 0,
+     "lw": 10
+    },
+    {
+     "name": "le_conquet-152-fra-refmar",
+     "lat": 48.359098,
+     "lon": -4.78075,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "roscoff-54-fra-refmar",
+     "lat": 48.718426,
+     "lon": -3.965679,
+     "hw": 5,
+     "lw": 2
+    },
+    {
+     "name": "ilfracombe-ilf-gbr-bodc",
+     "lat": 51.211139,
+     "lon": -4.112389,
+     "hw": 4,
+     "lw": 6
+    },
+    {
+     "name": "avonmouth-avo-gbr-bodc",
+     "lat": 51.50775,
+     "lon": -2.71275,
+     "hw": 8,
+     "lw": 31
+    },
+    {
+     "name": "devonport-dev-gbr-bodc",
+     "lat": 50.368389,
+     "lon": -4.18525,
+     "hw": -6,
+     "lw": -9
+    },
+    {
+     "name": "hinkley-hin-gbr-cmems",
+     "lat": 51.216702,
+     "lon": -3.13333,
+     "hw": 13,
+     "lw": 9
+    },
+    {
+     "name": "saint_malo-410-fra-refmar",
+     "lat": 48.640812,
+     "lon": -2.028103,
+     "hw": -10,
+     "lw": 3
+    },
+    {
+     "name": "sthelier-sth-gbr-cmems",
+     "lat": 49.1833,
+     "lon": -2.1167,
+     "hw": -6,
+     "lw": 6
+    },
+    {
+     "name": "newport-new-gbr-cmems",
+     "lat": 51.549599,
+     "lon": -2.986,
+     "hw": 15,
+     "lw": 25
+    },
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "mumbles-mum-gbr-cmems",
+     "lat": 51.569698,
+     "lon": -3.9737,
+     "hw": 6,
+     "lw": 6
+    },
+    {
+     "name": "castletownbere-835-irl-uhslc_fd",
+     "lat": 51.533,
+     "lon": -9.183,
+     "hw": 19,
+     "lw": 37
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 10,
+     "lw": 36
+    },
+    {
+     "name": "portisaactg-por-gbr-cmems",
+     "lat": 50.594177,
+     "lon": -4.834405,
+     "hw": 3,
+     "lw": 8
+    },
+    {
+     "name": "saint_quay_portrieux-506-fra-refmar",
+     "lat": 48.6475,
+     "lon": -2.818056,
+     "hw": -3,
+     "lw": 1
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    },
+    {
+     "name": "west_bay_harbour-wbh-gbr-cco",
+     "lat": 50.70888,
+     "lon": -2.76411,
+     "hw": -11,
+     "lw": -30
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "st_marys-stm-gbr-da_idh",
+     "lat": 49.917833,
+     "lon": -6.317139,
+     "hw": 1,
+     "lw": 6
+    },
+    {
+     "name": "audierne_port-6305-fra-refmar",
+     "lat": 48.02155,
+     "lon": -4.537583,
+     "hw": 0,
+     "lw": -1
+    },
+    {
+     "name": "teignbridgepiertg-tei-gbr-cmems",
+     "lat": 50.54388,
+     "lon": -3.49213,
+     "hw": -7,
+     "lw": -22
+    },
+    {
+     "name": "union_hall_harbor_2-uni-irl-mi_c",
+     "lat": 51.558964,
+     "lon": -9.13349,
+     "hw": 6,
+     "lw": 16
+    }
+   ]
+  },
+  "cervantes": {
+   "layer": "nwsssh",
+   "grid_km": [
+    1.5,
+    2.16
+   ],
+   "gauges": 18,
+   "hw_typical": 10,
+   "lw_typical": 14,
+   "over30": [
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -22
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 76,
+     "lw": -8
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "ouistreham-311-fra-refmar",
+     "lat": 49.27936,
+     "lon": -0.24903,
+     "hw": 28,
+     "lw": 38
+    },
+    {
+     "name": "le_havre-4-fra-refmar",
+     "lat": 49.481892,
+     "lon": 0.10598,
+     "hw": 30,
+     "lw": 37
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -34,
+     "lw": -23
+    }
+   ],
+   "all": [
+    {
+     "name": "dieppe-24-fra-refmar",
+     "lat": 49.92917,
+     "lon": 1.08449,
+     "hw": -2,
+     "lw": 14
+    },
+    {
+     "name": "le_havre-4-fra-refmar",
+     "lat": 49.481892,
+     "lon": 0.10598,
+     "hw": 30,
+     "lw": 37
+    },
+    {
+     "name": "cherbourg-13-fra-refmar",
+     "lat": 49.651447,
+     "lon": -1.635508,
+     "hw": 1,
+     "lw": 13
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "newhaven-nha-gbr-bodc",
+     "lat": 50.781778,
+     "lon": 0.057028,
+     "hw": 2,
+     "lw": 6
+    },
+    {
+     "name": "portsmouth-ptm-gbr-bodc",
+     "lat": 50.802194,
+     "lon": -1.11125,
+     "hw": 20,
+     "lw": -11
+    },
+    {
+     "name": "sthelier-sth-gbr-cmems",
+     "lat": 49.1833,
+     "lon": -2.1167,
+     "hw": -6,
+     "lw": 6
+    },
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "sandown_pier-sdp-gbr-cco",
+     "lat": 50.65112,
+     "lon": -1.15317,
+     "hw": 19,
+     "lw": 0
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 76,
+     "lw": -8
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -22
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -34,
+     "lw": -23
+    },
+    {
+     "name": "arunplatformtg-aru-gbr-cmems",
+     "lat": 50.769825,
+     "lon": -0.492154,
+     "hw": 8,
+     "lw": 7
+    },
+    {
+     "name": "dielette-628-fra-refmar",
+     "lat": 49.5525,
+     "lon": -1.86083,
+     "hw": -5,
+     "lw": 4
+    },
+    {
+     "name": "west_bay_harbour-wbh-gbr-cco",
+     "lat": 50.70888,
+     "lon": -2.76411,
+     "hw": -11,
+     "lw": -30
+    },
+    {
+     "name": "ouistreham-311-fra-refmar",
+     "lat": 49.27936,
+     "lon": -0.24903,
+     "hw": 28,
+     "lw": 38
+    },
+    {
+     "name": "hastings_pier-hgp-gbr-cco",
+     "lat": 50.85088,
+     "lon": 0.57283,
+     "hw": 1,
+     "lw": 16
+    },
+    {
+     "name": "brighton-btn-gbr-cco",
+     "lat": 50.8118,
+     "lon": -0.1013,
+     "hw": 5,
+     "lw": 7
+    }
+   ]
+  },
+  "channel-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 34,
+   "hw_typical": 5,
+   "lw_typical": 8,
+   "over30": [
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -23
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 75,
+     "lw": -8
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "ouistreham-311-fra-refmar",
+     "lat": 49.27936,
+     "lon": -0.24903,
+     "hw": 28,
+     "lw": 38
+    },
+    {
+     "name": "le_havre-4-fra-refmar",
+     "lat": 49.481892,
+     "lon": 0.10598,
+     "hw": 31,
+     "lw": 37
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -35,
+     "lw": -24
+    }
+   ],
+   "all": [
+    {
+     "name": "brest-822-fra-uhslc_fd",
+     "lat": 48.383,
+     "lon": -4.5,
+     "hw": -1,
+     "lw": 2
+    },
+    {
+     "name": "newlyn-new-gbr-bodc",
+     "lat": 50.103,
+     "lon": -5.54275,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "dover-dov-gbr-bodc",
+     "lat": 51.114389,
+     "lon": 1.322528,
+     "hw": 3,
+     "lw": 24
+    },
+    {
+     "name": "dunkerque-2-fra-refmar",
+     "lat": 51.048091,
+     "lon": 2.366698,
+     "hw": -3,
+     "lw": 3
+    },
+    {
+     "name": "dieppe-24-fra-refmar",
+     "lat": 49.92917,
+     "lon": 1.08449,
+     "hw": -1,
+     "lw": 14
+    },
+    {
+     "name": "le_havre-4-fra-refmar",
+     "lat": 49.481892,
+     "lon": 0.10598,
+     "hw": 31,
+     "lw": 37
+    },
+    {
+     "name": "calais-55-fra-refmar",
+     "lat": 50.969398,
+     "lon": 1.86772,
+     "hw": 2,
+     "lw": 18
+    },
+    {
+     "name": "le_conquet-152-fra-refmar",
+     "lat": 48.359098,
+     "lon": -4.78075,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "cherbourg-13-fra-refmar",
+     "lat": 49.651447,
+     "lon": -1.635508,
+     "hw": 3,
+     "lw": 13
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "roscoff-54-fra-refmar",
+     "lat": 48.718426,
+     "lon": -3.965679,
+     "hw": 5,
+     "lw": 2
+    },
+    {
+     "name": "boulogne_sur_mer-111-fra-refmar",
+     "lat": 50.72738,
+     "lon": 1.57766,
+     "hw": 2,
+     "lw": 25
+    },
+    {
+     "name": "newhaven-nha-gbr-bodc",
+     "lat": 50.781778,
+     "lon": 0.057028,
+     "hw": 2,
+     "lw": 6
+    },
+    {
+     "name": "devonport-dev-gbr-bodc",
+     "lat": 50.368389,
+     "lon": -4.18525,
+     "hw": -6,
+     "lw": -9
+    },
+    {
+     "name": "saint_malo-410-fra-refmar",
+     "lat": 48.640812,
+     "lon": -2.028103,
+     "hw": -10,
+     "lw": 3
+    },
+    {
+     "name": "portsmouth-ptm-gbr-bodc",
+     "lat": 50.802194,
+     "lon": -1.11125,
+     "hw": 19,
+     "lw": -11
+    },
+    {
+     "name": "sthelier-sth-gbr-cmems",
+     "lat": 49.1833,
+     "lon": -2.1167,
+     "hw": -6,
+     "lw": 6
+    },
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "sandown_pier-sdp-gbr-cco",
+     "lat": 50.65112,
+     "lon": -1.15317,
+     "hw": 19,
+     "lw": 0
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 75,
+     "lw": -8
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -23
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -35,
+     "lw": -24
+    },
+    {
+     "name": "arunplatformtg-aru-gbr-cmems",
+     "lat": 50.769825,
+     "lon": -0.492154,
+     "hw": 8,
+     "lw": 7
+    },
+    {
+     "name": "dielette-628-fra-refmar",
+     "lat": 49.5525,
+     "lon": -1.86083,
+     "hw": -5,
+     "lw": 3
+    },
+    {
+     "name": "portisaactg-por-gbr-cmems",
+     "lat": 50.594177,
+     "lon": -4.834405,
+     "hw": 3,
+     "lw": 8
+    },
+    {
+     "name": "saint_quay_portrieux-506-fra-refmar",
+     "lat": 48.6475,
+     "lon": -2.818056,
+     "hw": -3,
+     "lw": 1
+    },
+    {
+     "name": "west_bay_harbour-wbh-gbr-cco",
+     "lat": 50.70888,
+     "lon": -2.76411,
+     "hw": -11,
+     "lw": -30
+    },
+    {
+     "name": "ouistreham-311-fra-refmar",
+     "lat": 49.27936,
+     "lon": -0.24903,
+     "hw": 28,
+     "lw": 38
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "hastings_pier-hgp-gbr-cco",
+     "lat": 50.85088,
+     "lon": 0.57283,
+     "hw": 1,
+     "lw": 16
+    },
+    {
+     "name": "st_marys-stm-gbr-da_idh",
+     "lat": 49.917833,
+     "lon": -6.317139,
+     "hw": 1,
+     "lw": 6
+    },
+    {
+     "name": "audierne_port-6305-fra-refmar",
+     "lat": 48.02155,
+     "lon": -4.537583,
+     "hw": 0,
+     "lw": -1
+    },
+    {
+     "name": "brighton-btn-gbr-cco",
+     "lat": 50.8118,
+     "lon": -0.1013,
+     "hw": 5,
+     "lw": 7
+    },
+    {
+     "name": "teignbridgepiertg-tei-gbr-cmems",
+     "lat": 50.54388,
+     "lon": -3.49213,
+     "hw": -7,
+     "lw": -22
+    }
+   ]
+  },
+  "fastnet": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 36,
+   "hw_typical": 6,
+   "lw_typical": 9,
+   "over30": [
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -23
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 75,
+     "lw": -8
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "castletownbere-835-irl-uhslc_fd",
+     "lat": 51.533,
+     "lon": -9.183,
+     "hw": 19,
+     "lw": 37
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 10,
+     "lw": 36
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -35,
+     "lw": -24
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    },
+    {
+     "name": "avonmouth-avo-gbr-bodc",
+     "lat": 51.50775,
+     "lon": -2.71275,
+     "hw": 8,
+     "lw": 31
+    }
+   ],
+   "all": [
+    {
+     "name": "brest-822-fra-uhslc_fd",
+     "lat": 48.383,
+     "lon": -4.5,
+     "hw": -1,
+     "lw": 2
+    },
+    {
+     "name": "newlyn-new-gbr-bodc",
+     "lat": 50.103,
+     "lon": -5.54275,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "milford_haven-mha-gbr-bodc",
+     "lat": 51.707389,
+     "lon": -5.051778,
+     "hw": -2,
+     "lw": 1
+    },
+    {
+     "name": "fishguard-fis-gbr-bodc",
+     "lat": 52.013222,
+     "lon": -4.98375,
+     "hw": 0,
+     "lw": 10
+    },
+    {
+     "name": "le_conquet-152-fra-refmar",
+     "lat": 48.359098,
+     "lon": -4.78075,
+     "hw": -1,
+     "lw": 5
+    },
+    {
+     "name": "cherbourg-13-fra-refmar",
+     "lat": 49.651447,
+     "lon": -1.635508,
+     "hw": 3,
+     "lw": 13
+    },
+    {
+     "name": "southampton-sou-gbr-da_idh",
+     "lat": 50.8839,
+     "lon": -1.3931,
+     "hw": 51,
+     "lw": -17
+    },
+    {
+     "name": "roscoff-54-fra-refmar",
+     "lat": 48.718426,
+     "lon": -3.965679,
+     "hw": 5,
+     "lw": 2
+    },
+    {
+     "name": "ilfracombe-ilf-gbr-bodc",
+     "lat": 51.211139,
+     "lon": -4.112389,
+     "hw": 4,
+     "lw": 6
+    },
+    {
+     "name": "avonmouth-avo-gbr-bodc",
+     "lat": 51.50775,
+     "lon": -2.71275,
+     "hw": 8,
+     "lw": 31
+    },
+    {
+     "name": "devonport-dev-gbr-bodc",
+     "lat": 50.368389,
+     "lon": -4.18525,
+     "hw": -6,
+     "lw": -9
+    },
+    {
+     "name": "hinkley-hin-gbr-cmems",
+     "lat": 51.216702,
+     "lon": -3.13333,
+     "hw": 13,
+     "lw": 9
+    },
+    {
+     "name": "saint_malo-410-fra-refmar",
+     "lat": 48.640812,
+     "lon": -2.028103,
+     "hw": -10,
+     "lw": 3
+    },
+    {
+     "name": "portsmouth-ptm-gbr-bodc",
+     "lat": 50.802194,
+     "lon": -1.11125,
+     "hw": 19,
+     "lw": -11
+    },
+    {
+     "name": "sthelier-sth-gbr-cmems",
+     "lat": 49.1833,
+     "lon": -2.1167,
+     "hw": -6,
+     "lw": 6
+    },
+    {
+     "name": "newport-new-gbr-cmems",
+     "lat": 51.549599,
+     "lon": -2.986,
+     "hw": 15,
+     "lw": 25
+    },
+    {
+     "name": "weymouth-wey-gbr-bodc",
+     "lat": 50.6085,
+     "lon": -2.447944,
+     "hw": -5,
+     "lw": -89
+    },
+    {
+     "name": "mumbles-mum-gbr-cmems",
+     "lat": 51.569698,
+     "lon": -3.9737,
+     "hw": 6,
+     "lw": 6
+    },
+    {
+     "name": "castletownbere-835-irl-uhslc_fd",
+     "lat": 51.533,
+     "lon": -9.183,
+     "hw": 19,
+     "lw": 37
+    },
+    {
+     "name": "sandown_pier-sdp-gbr-cco",
+     "lat": 50.65112,
+     "lon": -1.15317,
+     "hw": 19,
+     "lw": 0
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 75,
+     "lw": -8
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 10,
+     "lw": 36
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -23
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -35,
+     "lw": -24
+    },
+    {
+     "name": "arunplatformtg-aru-gbr-cmems",
+     "lat": 50.769825,
+     "lon": -0.492154,
+     "hw": 8,
+     "lw": 7
+    },
+    {
+     "name": "dielette-628-fra-refmar",
+     "lat": 49.5525,
+     "lon": -1.86083,
+     "hw": -5,
+     "lw": 3
+    },
+    {
+     "name": "portisaactg-por-gbr-cmems",
+     "lat": 50.594177,
+     "lon": -4.834405,
+     "hw": 3,
+     "lw": 8
+    },
+    {
+     "name": "saint_quay_portrieux-506-fra-refmar",
+     "lat": 48.6475,
+     "lon": -2.818056,
+     "hw": -3,
+     "lw": 1
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    },
+    {
+     "name": "west_bay_harbour-wbh-gbr-cco",
+     "lat": 50.70888,
+     "lon": -2.76411,
+     "hw": -11,
+     "lw": -30
+    },
+    {
+     "name": "exmouth-exm-gbr-cco",
+     "lat": 50.61739,
+     "lon": -3.42358,
+     "hw": -29,
+     "lw": -47
+    },
+    {
+     "name": "kilrush_lough-kil-irl-mi_c",
+     "lat": 52.63191,
+     "lon": -9.50208,
+     "hw": -12,
+     "lw": -15
+    },
+    {
+     "name": "st_marys-stm-gbr-da_idh",
+     "lat": 49.917833,
+     "lon": -6.317139,
+     "hw": 1,
+     "lw": 6
+    },
+    {
+     "name": "audierne_port-6305-fra-refmar",
+     "lat": 48.02155,
+     "lon": -4.537583,
+     "hw": 0,
+     "lw": -1
+    },
+    {
+     "name": "teignbridgepiertg-tei-gbr-cmems",
+     "lat": 50.54388,
+     "lon": -3.49213,
+     "hw": -7,
+     "lw": -22
+    },
+    {
+     "name": "union_hall_harbor_2-uni-irl-mi_c",
+     "lat": 51.558964,
+     "lon": -9.13349,
+     "hw": 6,
+     "lw": 16
+    }
+   ]
+  },
+  "irishsea-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 25,
+   "hw_typical": 7,
+   "lw_typical": 9,
+   "over30": [
+    {
+     "name": "port_ellen_islay-isl-gbr-bodc",
+     "lat": 55.627583,
+     "lon": -6.189917,
+     "hw": -113,
+     "lw": 48
+    },
+    {
+     "name": "arklowharbour-ark-irl-cmems",
+     "lat": 52.792,
+     "lon": -6.1452,
+     "hw": -80,
+     "lw": 6
+    },
+    {
+     "name": "heysham-hey-gbr-bodc",
+     "lat": 54.031833,
+     "lon": -2.92025,
+     "hw": 4,
+     "lw": 55
+    },
+    {
+     "name": "river_tolka-riv-irl-mi_r",
+     "lat": 53.3581,
+     "lon": -6.2337,
+     "hw": 2,
+     "lw": 39
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 9,
+     "lw": 35
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    }
+   ],
+   "all": [
+    {
+     "name": "milford_haven-mha-gbr-bodc",
+     "lat": 51.707389,
+     "lon": -5.051778,
+     "hw": -2,
+     "lw": 1
+    },
+    {
+     "name": "heysham-hey-gbr-bodc",
+     "lat": 54.031833,
+     "lon": -2.92025,
+     "hw": 4,
+     "lw": 55
+    },
+    {
+     "name": "fishguard-fis-gbr-bodc",
+     "lat": 52.013222,
+     "lon": -4.98375,
+     "hw": 1,
+     "lw": 11
+    },
+    {
+     "name": "portpatrick-por-gbr-bodc",
+     "lat": 54.842556,
+     "lon": -5.120028,
+     "hw": 5,
+     "lw": 1
+    },
+    {
+     "name": "holyhead-hol-gbr-bodc",
+     "lat": 53.313944,
+     "lon": -4.620417,
+     "hw": 6,
+     "lw": 7
+    },
+    {
+     "name": "ilfracombe-ilf-gbr-bodc",
+     "lat": 51.211139,
+     "lon": -4.112389,
+     "hw": 4,
+     "lw": 6
+    },
+    {
+     "name": "malin_head-834a-irl-uhslc_rq",
+     "lat": 55.367,
+     "lon": -7.333,
+     "hw": 7,
+     "lw": 7
+    },
+    {
+     "name": "millport-mil-gbr-bodc",
+     "lat": 55.749806,
+     "lon": -4.906333,
+     "hw": 18,
+     "lw": -9
+    },
+    {
+     "name": "avonmouth-avo-gbr-bodc",
+     "lat": 51.50775,
+     "lon": -2.71275,
+     "hw": 8,
+     "lw": 30
+    },
+    {
+     "name": "hinkley-hin-gbr-cmems",
+     "lat": 51.216702,
+     "lon": -3.13333,
+     "hw": 13,
+     "lw": 9
+    },
+    {
+     "name": "liverpool-liv-gbr-cmems",
+     "lat": 53.450001,
+     "lon": -3.01667,
+     "hw": -1,
+     "lw": 14
+    },
+    {
+     "name": "workington-wor-gbr-cmems",
+     "lat": 54.650002,
+     "lon": -3.56667,
+     "hw": 11,
+     "lw": 19
+    },
+    {
+     "name": "newport-new-gbr-cmems",
+     "lat": 51.549599,
+     "lon": -2.986,
+     "hw": 15,
+     "lw": 24
+    },
+    {
+     "name": "llandudno-lla-gbr-bodc",
+     "lat": 53.331667,
+     "lon": -3.825222,
+     "hw": 7,
+     "lw": 14
+    },
+    {
+     "name": "mumbles-mum-gbr-cmems",
+     "lat": 51.569698,
+     "lon": -3.9737,
+     "hw": 6,
+     "lw": 6
+    },
+    {
+     "name": "port_eri_isle_of_man-iom-gbr-bodc",
+     "lat": 54.085222,
+     "lon": -4.768056,
+     "hw": 9,
+     "lw": 6
+    },
+    {
+     "name": "portrush-pru-gbr-bodc",
+     "lat": 55.206778,
+     "lon": -6.656833,
+     "hw": 19,
+     "lw": 0
+    },
+    {
+     "name": "arklowharbour-ark-irl-cmems",
+     "lat": 52.792,
+     "lon": -6.1452,
+     "hw": -80,
+     "lw": 6
+    },
+    {
+     "name": "port_ellen_islay-isl-gbr-bodc",
+     "lat": 55.627583,
+     "lon": -6.189917,
+     "hw": -113,
+     "lw": 48
+    },
+    {
+     "name": "portbury-por-gbr-cmems",
+     "lat": 51.5,
+     "lon": -2.7284,
+     "hw": 9,
+     "lw": 35
+    },
+    {
+     "name": "howth-how-irl-cmems",
+     "lat": 53.391499,
+     "lon": -6.0683,
+     "hw": 13,
+     "lw": 0
+    },
+    {
+     "name": "severn_bridge-ssc-gbr-cco",
+     "lat": 51.57012,
+     "lon": -2.70001,
+     "hw": 1,
+     "lw": 32
+    },
+    {
+     "name": "skerries_harbour-ske-irl-mi_c",
+     "lat": 53.585,
+     "lon": -6.1081,
+     "hw": 7,
+     "lw": -3
+    },
+    {
+     "name": "river_tolka-riv-irl-mi_r",
+     "lat": 53.3581,
+     "lon": -6.2337,
+     "hw": 2,
+     "lw": 39
+    },
+    {
+     "name": "dundalk-dun-irl-cmems",
+     "lat": 54.007999,
+     "lon": -6.385,
+     "hw": 1,
+     "lw": -19
+    }
+   ]
+  },
+  "northsea-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    3.01,
+    4.31
+   ],
+   "gauges": 90,
+   "hw_typical": 11,
+   "lw_typical": 22,
+   "over30": [
+    {
+     "name": "hoek_van_holland-hoekvhld-nld-rws_hist",
+     "lat": 51.977572,
+     "lon": 4.119881,
+     "hw": 7,
+     "lw": 92
+    },
+    {
+     "name": "den_helder-denhdr-nld-rws_hist",
+     "lat": 52.964357,
+     "lon": 4.74499,
+     "hw": 87,
+     "lw": 54
+    },
+    {
+     "name": "petten-pettn-nld-rws_hist",
+     "lat": 52.788387,
+     "lon": 4.664855,
+     "hw": -11,
+     "lw": 81
+    },
+    {
+     "name": "petten_zuid-pettzd-nld-rws_hist",
+     "lat": 52.772657,
+     "lon": 4.649702,
+     "hw": -16,
+     "lw": 77
+    },
+    {
+     "name": "texel_westgat-texwgt-nld-rws_hist",
+     "lat": 52.940589,
+     "lon": 4.644484,
+     "hw": 14,
+     "lw": 77
+    },
+    {
+     "name": "oostoever-oostovr-nld-rws_hist",
+     "lat": 52.934137,
+     "lon": 4.792286,
+     "hw": 70,
+     "lw": 53
+    },
+    {
+     "name": "oudeschild-oudsd-nld-rws_hist",
+     "lat": 53.038833,
+     "lon": 4.850192,
+     "hw": 64,
+     "lw": 63
+    },
+    {
+     "name": "texel_noordzee-texnze-nld-rws_hist",
+     "lat": 53.120609,
+     "lon": 4.733193,
+     "hw": 63,
+     "lw": 54
+    },
+    {
+     "name": "haringvlietsluizen_buiten-harvszbtn-nld-rws_hist",
+     "lat": 51.829224,
+     "lon": 4.04484,
+     "hw": -13,
+     "lw": -62
+    },
+    {
+     "name": "eierland-eield-nld-rws_hist",
+     "lat": 53.189688,
+     "lon": 4.798128,
+     "hw": 61,
+     "lw": 56
+    },
+    {
+     "name": "holwerd-holwd-nld-rws_hist",
+     "lat": 53.395352,
+     "lon": 5.876582,
+     "hw": -53,
+     "lw": -56
+    },
+    {
+     "name": "scheveningen-schevngn-nld-rws_hist",
+     "lat": 52.099033,
+     "lon": 4.263563,
+     "hw": 10,
+     "lw": 50
+    },
+    {
+     "name": "huibertgat-huibgt-nld-rws_hist",
+     "lat": 53.573748,
+     "lon": 6.398433,
+     "hw": 14,
+     "lw": 46
+    },
+    {
+     "name": "ijmuiden_semafoor-ijmdsmfr-nld-rws_hist",
+     "lat": 52.462459,
+     "lon": 4.574391,
+     "hw": -4,
+     "lw": 46
+    },
+    {
+     "name": "ijmuiden_buitenhaven-ijmdbthvn-nld-rws_hist",
+     "lat": 52.462323,
+     "lon": 4.554823,
+     "hw": -5,
+     "lw": 45
+    },
+    {
+     "name": "oostmahorn-oostmhn-nld-rws_hist",
+     "lat": 53.379798,
+     "lon": 6.162597,
+     "hw": -45,
+     "lw": -3
+    },
+    {
+     "name": "platform_hoorn_q1_a-q1-nld-rws",
+     "lat": 52.925353,
+     "lon": 4.150286,
+     "hw": -14,
+     "lw": 45
+    },
+    {
+     "name": "harlingen-harlgn-nld-rws_hist",
+     "lat": 53.175632,
+     "lon": 5.409342,
+     "hw": -44,
+     "lw": -37
+    },
+    {
+     "name": "katwijk_paal-katwpl-nld-rws_hist",
+     "lat": 52.204471,
+     "lon": 4.362437,
+     "hw": 11,
+     "lw": 44
+    },
+    {
+     "name": "nes-nes-nld-rws_hist",
+     "lat": 53.429936,
+     "lon": 5.758907,
+     "hw": -43,
+     "lw": -9
+    },
+    {
+     "name": "brouwershavensche_gat_08-brouwhvsgt08-nld-rws_hist",
+     "lat": 51.750754,
+     "lon": 3.811483,
+     "hw": -7,
+     "lw": -43
+    },
+    {
+     "name": "ijmuiden_noordersluis-ijmdndss-nld-rws_hist",
+     "lat": 52.467249,
+     "lon": 4.60506,
+     "hw": -12,
+     "lw": 41
+    },
+    {
+     "name": "walsoorden-walsodn-nld-rws",
+     "lat": 51.398427,
+     "lon": 4.026206,
+     "hw": 16,
+     "lw": 41
+    },
+    {
+     "name": "schaar_van_de_noord-schaarvdnd-nld-rws",
+     "lat": 51.377868,
+     "lon": 4.164992,
+     "hw": 6,
+     "lw": 41
+    },
+    {
+     "name": "oosterschelde_14-oostsde14-nld-rws",
+     "lat": 51.721544,
+     "lon": 3.675918,
+     "hw": -22,
+     "lw": -41
+    },
+    {
+     "name": "wierumergronden-wiermgdn-nld-rws_hist",
+     "lat": 53.515824,
+     "lon": 5.958261,
+     "hw": 14,
+     "lw": 38
+    },
+    {
+     "name": "vlietepolder-vlietpdr-nld-rws_hist",
+     "lat": 51.599317,
+     "lon": 3.75183,
+     "hw": -10,
+     "lw": -36
+    },
+    {
+     "name": "brouwershavensche_gat_punt_02-brouwhvsgt02-nld-rws",
+     "lat": 51.767626,
+     "lon": 3.617124,
+     "hw": -23,
+     "lw": -35
+    },
+    {
+     "name": "oosterschelde_11-oostsde11-nld-rws",
+     "lat": 51.64287,
+     "lon": 3.481054,
+     "hw": -27,
+     "lw": -35
+    },
+    {
+     "name": "ijmuiden_stroommeetpaal-ijmdsmpl-nld-rws",
+     "lat": 52.463943,
+     "lon": 4.517596,
+     "hw": -28,
+     "lw": 35
+    },
+    {
+     "name": "den_oever_buiten-denovbtn-nld-rws_hist",
+     "lat": 52.931535,
+     "lon": 5.045596,
+     "hw": 34,
+     "lw": 31
+    },
+    {
+     "name": "euro_platform-eurpfm-nld-rws_hist",
+     "lat": 51.998611,
+     "lon": 3.276389,
+     "hw": -3,
+     "lw": -34
+    },
+    {
+     "name": "oostkapelle-oostkple-nld-rws_hist",
+     "lat": 51.591462,
+     "lon": 3.555529,
+     "hw": -10,
+     "lw": -33
+    }
+   ],
+   "all": [
+    {
+     "name": "west_terschelling-westtslg-nld-rws_hist",
+     "lat": 53.363043,
+     "lon": 5.220026,
+     "hw": -10,
+     "lw": 11
+    },
+    {
+     "name": "hoek_van_holland-hoekvhld-nld-rws_hist",
+     "lat": 51.977572,
+     "lon": 4.119881,
+     "hw": 7,
+     "lw": 92
+    },
+    {
+     "name": "kornwerderzand_buiten-kornwdzbtn-nld-rws_hist",
+     "lat": 53.06986,
+     "lon": 5.33663,
+     "hw": -15,
+     "lw": 7
+    },
+    {
+     "name": "den_helder-denhdr-nld-rws_hist",
+     "lat": 52.964357,
+     "lon": 4.74499,
+     "hw": 87,
+     "lw": 54
+    },
+    {
+     "name": "hansweert-hanswt-nld-rws_hist",
+     "lat": 51.445556,
+     "lon": 4.006959,
+     "hw": 27,
+     "lw": 28
+    },
+    {
+     "name": "harlingen-harlgn-nld-rws_hist",
+     "lat": 53.175632,
+     "lon": 5.409342,
+     "hw": -44,
+     "lw": -37
+    },
+    {
+     "name": "terneuzen-ternzn-nld-rws_hist",
+     "lat": 51.336209,
+     "lon": 3.819812,
+     "hw": 15,
+     "lw": 9
+    },
+    {
+     "name": "vlieland_haven-vlielhvn-nld-rws_hist",
+     "lat": 53.296125,
+     "lon": 5.091456,
+     "hw": 7,
+     "lw": 11
+    },
+    {
+     "name": "dover-dov-gbr-bodc",
+     "lat": 51.114389,
+     "lon": 1.322528,
+     "hw": 3,
+     "lw": 24
+    },
+    {
+     "name": "dunkerque-2-fra-refmar",
+     "lat": 51.048091,
+     "lon": 2.366698,
+     "hw": -3,
+     "lw": 3
+    },
+    {
+     "name": "lowestoft-low-gbr-bodc",
+     "lat": 52.473083,
+     "lon": 1.75025,
+     "hw": 7,
+     "lw": -4
+    },
+    {
+     "name": "calais-55-fra-refmar",
+     "lat": 50.969398,
+     "lon": 1.86772,
+     "hw": 2,
+     "lw": 18
+    },
+    {
+     "name": "scheveningen-schevngn-nld-rws_hist",
+     "lat": 52.099033,
+     "lon": 4.263563,
+     "hw": 10,
+     "lw": 50
+    },
+    {
+     "name": "den_oever_buiten-denovbtn-nld-rws_hist",
+     "lat": 52.931535,
+     "lon": 5.045596,
+     "hw": 34,
+     "lw": 31
+    },
+    {
+     "name": "ijmuiden_noordersluis-ijmdndss-nld-rws_hist",
+     "lat": 52.467249,
+     "lon": 4.60506,
+     "hw": -12,
+     "lw": 41
+    },
+    {
+     "name": "wemeldinge-wemdge-nld-rws_hist",
+     "lat": 51.496839,
+     "lon": 4.056964,
+     "hw": 6,
+     "lw": 8
+    },
+    {
+     "name": "bath-bath-nld-rws_hist",
+     "lat": 51.399148,
+     "lon": 4.209993,
+     "hw": 11,
+     "lw": 22
+    },
+    {
+     "name": "cadzand-cadzd-nld-rws_hist",
+     "lat": 51.379296,
+     "lon": 3.376275,
+     "hw": -14,
+     "lw": -23
+    },
+    {
+     "name": "lauwersoog-lauwog-nld-rws_hist",
+     "lat": 53.408684,
+     "lon": 6.196952,
+     "hw": -19,
+     "lw": 15
+    },
+    {
+     "name": "nes-nes-nld-rws_hist",
+     "lat": 53.429936,
+     "lon": 5.758907,
+     "hw": -43,
+     "lw": -9
+    },
+    {
+     "name": "oudeschild-oudsd-nld-rws_hist",
+     "lat": 53.038833,
+     "lon": 4.850192,
+     "hw": 64,
+     "lw": 63
+    },
+    {
+     "name": "schiermonnikoog-schiermnog-nld-rws_hist",
+     "lat": 53.468935,
+     "lon": 6.202908,
+     "hw": -30,
+     "lw": 12
+    },
+    {
+     "name": "stavenisse-stavnse-nld-rws_hist",
+     "lat": 51.595404,
+     "lon": 4.006011,
+     "hw": -6,
+     "lw": -16
+    },
+    {
+     "name": "westkapelle-westkple-nld-rws_hist",
+     "lat": 51.521445,
+     "lon": 3.440031,
+     "hw": -12,
+     "lw": -26
+    },
+    {
+     "name": "zierikzee-zierze-nld-rws_hist",
+     "lat": 51.642157,
+     "lon": 3.910813,
+     "hw": -5,
+     "lw": -26
+    },
+    {
+     "name": "huibertgat-huibgt-nld-rws_hist",
+     "lat": 53.573748,
+     "lon": 6.398433,
+     "hw": 14,
+     "lw": 46
+    },
+    {
+     "name": "brouwershavensche_gat_punt_02-brouwhvsgt02-nld-rws",
+     "lat": 51.767626,
+     "lon": 3.617124,
+     "hw": -23,
+     "lw": -35
+    },
+    {
+     "name": "petten_zuid-pettzd-nld-rws_hist",
+     "lat": 52.772657,
+     "lon": 4.649702,
+     "hw": -16,
+     "lw": 77
+    },
+    {
+     "name": "brouwershavensche_gat_08-brouwhvsgt08-nld-rws_hist",
+     "lat": 51.750754,
+     "lon": 3.811483,
+     "hw": -7,
+     "lw": -43
+    },
+    {
+     "name": "cromer-cro-gbr-bodc",
+     "lat": 52.934194,
+     "lon": 1.301639,
+     "hw": -2,
+     "lw": 16
+    },
+    {
+     "name": "ijmuiden_buitenhaven-ijmdbthvn-nld-rws_hist",
+     "lat": 52.462323,
+     "lon": 4.554823,
+     "hw": -5,
+     "lw": 45
+    },
+    {
+     "name": "wierumergronden-wiermgdn-nld-rws_hist",
+     "lat": 53.515824,
+     "lon": 5.958261,
+     "hw": 14,
+     "lw": 38
+    },
+    {
+     "name": "haringvliet_10-harvt10-nld-rws_hist",
+     "lat": 51.863131,
+     "lon": 3.860766,
+     "hw": -5,
+     "lw": -27
+    },
+    {
+     "name": "harwich-har-gbr-bodc",
+     "lat": 51.948,
+     "lon": 1.292056,
+     "hw": -20,
+     "lw": -8
+    },
+    {
+     "name": "oostmahorn-oostmhn-nld-rws_hist",
+     "lat": 53.379798,
+     "lon": 6.162597,
+     "hw": -45,
+     "lw": -3
+    },
+    {
+     "name": "holwerd-holwd-nld-rws_hist",
+     "lat": 53.395352,
+     "lon": 5.876582,
+     "hw": -53,
+     "lw": -56
+    },
+    {
+     "name": "oosterschelde_11-oostsde11-nld-rws",
+     "lat": 51.64287,
+     "lon": 3.481054,
+     "hw": -27,
+     "lw": -35
+    },
+    {
+     "name": "roompot_buiten-roompbtn-nld-rws_hist",
+     "lat": 51.619592,
+     "lon": 3.682065,
+     "hw": 5,
+     "lw": -19
+    },
+    {
+     "name": "walsoorden-walsodn-nld-rws",
+     "lat": 51.398427,
+     "lon": 4.026206,
+     "hw": 16,
+     "lw": 41
+    },
+    {
+     "name": "bergse_diepsluis_west-bergsdswt-nld-rws_hist",
+     "lat": 51.511332,
+     "lon": 4.165743,
+     "hw": -7,
+     "lw": -4
+    },
+    {
+     "name": "terschelling_noordzee-terslnze-nld-rws_hist",
+     "lat": 53.442484,
+     "lon": 5.333033,
+     "hw": 21,
+     "lw": 11
+    },
+    {
+     "name": "texel_noordzee-texnze-nld-rws_hist",
+     "lat": 53.120609,
+     "lon": 4.733193,
+     "hw": 63,
+     "lw": 54
+    },
+    {
+     "name": "felixstowe-fel-gbr-bodc",
+     "lat": 51.957694,
+     "lon": 1.346556,
+     "hw": -12,
+     "lw": -3
+    },
+    {
+     "name": "colijnsplaat-colpt-nld-rws_hist",
+     "lat": 51.60088,
+     "lon": 3.85938,
+     "hw": 4,
+     "lw": -14
+    },
+    {
+     "name": "schaar_van_de_noord-schaarvdnd-nld-rws",
+     "lat": 51.377868,
+     "lon": 4.164992,
+     "hw": 6,
+     "lw": 41
+    },
+    {
+     "name": "felixstowe-fel-gbr-cmems",
+     "lat": 51.966702,
+     "lon": 1.35,
+     "hw": -13,
+     "lw": -6
+    },
+    {
+     "name": "ijmuiden_stroommeetpaal-ijmdsmpl-nld-rws",
+     "lat": 52.463943,
+     "lon": 4.517596,
+     "hw": -28,
+     "lw": 35
+    },
+    {
+     "name": "deal_pier-dlp-gbr-cco",
+     "lat": 51.22378,
+     "lon": 1.40923,
+     "hw": 5,
+     "lw": 22
+    },
+    {
+     "name": "yerseke-yerske-nld-rws",
+     "lat": 51.506154,
+     "lon": 4.07513,
+     "hw": -11,
+     "lw": -3
+    },
+    {
+     "name": "antwerpen_prosperpolder-antwppppdr-nld-rws",
+     "lat": 51.342082,
+     "lon": 4.247633,
+     "hw": -5,
+     "lw": 27
+    },
+    {
+     "name": "burghsluis-burghss-nld-rws_hist",
+     "lat": 51.675798,
+     "lon": 3.756442,
+     "hw": -1,
+     "lw": -28
+    },
+    {
+     "name": "euro_platform-eurpfm-nld-rws_hist",
+     "lat": 51.998611,
+     "lon": 3.276389,
+     "hw": -3,
+     "lw": -34
+    },
+    {
+     "name": "lichteiland_goeree-lichtelgre-nld-rws_hist",
+     "lat": 51.925833,
+     "lon": 3.669722,
+     "hw": -1,
+     "lw": -18
+    },
+    {
+     "name": "haringvlietsluizen_buiten-harvszbtn-nld-rws_hist",
+     "lat": 51.829224,
+     "lon": 4.04484,
+     "hw": -13,
+     "lw": -62
+    },
+    {
+     "name": "k13a_platform-k13apfm-nld-rws",
+     "lat": 53.217003,
+     "lon": 3.218886,
+     "hw": -21,
+     "lw": -21
+    },
+    {
+     "name": "kats_buiten-katsbtn-nld-rws_hist",
+     "lat": 51.543944,
+     "lon": 3.865419,
+     "hw": 3,
+     "lw": -11
+    },
+    {
+     "name": "amelander_westgat_platform-awgpfm-nld-rws",
+     "lat": 53.491639,
+     "lon": 5.941194,
+     "hw": 3,
+     "lw": 23
+    },
+    {
+     "name": "breskens-bresks-nld-rws_hist",
+     "lat": 51.399115,
+     "lon": 3.564552,
+     "hw": -9,
+     "lw": -19
+    },
+    {
+     "name": "platform_hoorn_q1_a-q1-nld-rws",
+     "lat": 52.925353,
+     "lon": 4.150286,
+     "hw": -14,
+     "lw": 45
+    },
+    {
+     "name": "platform_j6-j6-nld-rws",
+     "lat": 53.816633,
+     "lon": 2.95001,
+     "hw": -9,
+     "lw": 4
+    },
+    {
+     "name": "vlietepolder-vlietpdr-nld-rws_hist",
+     "lat": 51.599317,
+     "lon": 3.75183,
+     "hw": -10,
+     "lw": -36
+    },
+    {
+     "name": "oosterschelde_14-oostsde14-nld-rws",
+     "lat": 51.721544,
+     "lon": 3.675918,
+     "hw": -22,
+     "lw": -41
+    },
+    {
+     "name": "platform_d15_a-d15-nld-rws",
+     "lat": 54.325667,
+     "lon": 2.93575,
+     "hw": -14,
+     "lw": 12
+    },
+    {
+     "name": "l9_platform-l9pfm-nld-rws",
+     "lat": 53.616667,
+     "lon": 4.966667,
+     "hw": 1,
+     "lw": 1
+    },
+    {
+     "name": "platform_f16_a-f16-nld-rws",
+     "lat": 54.116667,
+     "lon": 4.012222,
+     "hw": -5,
+     "lw": 15
+    },
+    {
+     "name": "razernijpolder-raznpdr-nld-rws_hist",
+     "lat": 51.506542,
+     "lon": 4.206926,
+     "hw": -9,
+     "lw": 1
+    },
+    {
+     "name": "vlaktevdraantg-vla-nld-cmems",
+     "lat": 51.504601,
+     "lon": 3.2422,
+     "hw": -11,
+     "lw": -23
+    },
+    {
+     "name": "d151tg-d15-nld-cmems",
+     "lat": 54.316654,
+     "lon": 2.933349,
+     "hw": -7,
+     "lw": 11
+    },
+    {
+     "name": "f3platformtg-f3p-nld-cmems",
+     "lat": 54.849998,
+     "lon": 4.72,
+     "hw": -20,
+     "lw": 20
+    },
+    {
+     "name": "k141tg-k14-nld-cmems",
+     "lat": 53.269001,
+     "lon": 3.6262,
+     "hw": -27,
+     "lw": -18
+    },
+    {
+     "name": "l91tg-l91-nld-cmems",
+     "lat": 53.566002,
+     "lon": 4.87,
+     "hw": -8,
+     "lw": -21
+    },
+    {
+     "name": "oostoever-oostovr-nld-rws_hist",
+     "lat": 52.934137,
+     "lon": 4.792286,
+     "hw": 70,
+     "lw": 53
+    },
+    {
+     "name": "suurhofbrug_noordzijde-suurhbnzde-nld-rws",
+     "lat": 51.937687,
+     "lon": 4.107234,
+     "hw": -25,
+     "lw": -22
+    },
+    {
+     "name": "vlissingentg-vli-nld-cmems",
+     "lat": 51.450001,
+     "lon": 3.6,
+     "hw": -5,
+     "lw": -13
+    },
+    {
+     "name": "zeelandbrug_noord-zeelbnd-nld-rws",
+     "lat": 51.626683,
+     "lon": 3.909728,
+     "hw": -13,
+     "lw": -29
+    },
+    {
+     "name": "oostkapelle-oostkple-nld-rws_hist",
+     "lat": 51.591462,
+     "lon": 3.555529,
+     "hw": -10,
+     "lw": -33
+    },
+    {
+     "name": "engelsmanplaat_noord-engmpnd-nld-rws_hist",
+     "lat": 53.463386,
+     "lon": 6.054827,
+     "hw": -9,
+     "lw": 23
+    },
+    {
+     "name": "hastings_pier-hgp-gbr-cco",
+     "lat": 50.85088,
+     "lon": 0.57283,
+     "hw": 1,
+     "lw": 16
+    },
+    {
+     "name": "ijmuiden_semafoor-ijmdsmfr-nld-rws_hist",
+     "lat": 52.462459,
+     "lon": 4.574391,
+     "hw": -4,
+     "lw": 46
+    },
+    {
+     "name": "texel_westgat-texwgt-nld-rws_hist",
+     "lat": 52.940589,
+     "lon": 4.644484,
+     "hw": 14,
+     "lw": 77
+    },
+    {
+     "name": "blankenbergetg-bla-bel-cmems",
+     "lat": 51.310501,
+     "lon": 3.11638,
+     "hw": -11,
+     "lw": -19
+    },
+    {
+     "name": "katwijk_paal-katwpl-nld-rws_hist",
+     "lat": 52.204471,
+     "lon": 4.362437,
+     "hw": 11,
+     "lw": 44
+    },
+    {
+     "name": "petten-pettn-nld-rws_hist",
+     "lat": 52.788387,
+     "lon": 4.664855,
+     "hw": -11,
+     "lw": 81
+    },
+    {
+     "name": "eierland-eield-nld-rws_hist",
+     "lat": 53.189688,
+     "lon": 4.798128,
+     "hw": 61,
+     "lw": 56
+    },
+    {
+     "name": "kreekrak_oude_diensthaven-kreekroddhvn-nld-rws_hist",
+     "lat": 51.44655,
+     "lon": 4.230635,
+     "hw": -8,
+     "lw": -6
+    },
+    {
+     "name": "oranjezon-orjzn-nld-rws_hist",
+     "lat": 51.596791,
+     "lon": 3.574369,
+     "hw": -1,
+     "lw": -26
+    },
+    {
+     "name": "zeebruggewielingendoktg-zee-bel-cmems",
+     "lat": 51.355282,
+     "lon": 3.17806,
+     "hw": -13,
+     "lw": -20
+    },
+    {
+     "name": "amaliahaven-amlahvn-nld-rws",
+     "lat": 51.962193,
+     "lon": 3.994955,
+     "hw": -23,
+     "lw": 12
+    },
+    {
+     "name": "sint_annaland_haven_steiger-sintanlhvsgr-nld-rws",
+     "lat": 51.603596,
+     "lon": 4.109586,
+     "hw": -12,
+     "lw": -20
+    },
+    {
+     "name": "stortemelk-stortmk-nld-rws_hist",
+     "lat": 53.338989,
+     "lon": 5.055312,
+     "hw": 13,
+     "lw": -7
+    }
+   ]
+  },
+  "solent-area": {
+   "layer": "nwsssh",
+   "grid_km": [
+    1.5,
+    2.16
+   ],
+   "gauges": 5,
+   "hw_typical": 34,
+   "lw_typical": 11,
+   "over30": [
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -22
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 76,
+     "lw": -8
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -34,
+     "lw": -23
+    }
+   ],
+   "all": [
+    {
+     "name": "portsmouth-ptm-gbr-bodc",
+     "lat": 50.802194,
+     "lon": -1.11125,
+     "hw": 20,
+     "lw": -11
+    },
+    {
+     "name": "sandown_pier-sdp-gbr-cco",
+     "lat": 50.65112,
+     "lon": -1.15317,
+     "hw": 19,
+     "lw": 0
+    },
+    {
+     "name": "lymington-lym-gbr-cco",
+     "lat": 50.7403,
+     "lon": -1.50714,
+     "hw": 76,
+     "lw": -8
+    },
+    {
+     "name": "bournemouth-bou-gbr-bodc",
+     "lat": 50.714333,
+     "lon": -1.874861,
+     "hw": 87,
+     "lw": -22
+    },
+    {
+     "name": "swanage_pier-swp-gbr-cco",
+     "lat": 50.60935,
+     "lon": -1.94918,
+     "hw": -34,
+     "lw": -23
+    }
+   ]
+  },
+  "tasman-area": {
+   "none": true
+  }
+ }
+}

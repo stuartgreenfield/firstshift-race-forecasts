@@ -69,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # 20 Dec: to a staging release, so the test app (which reads solent-tide) is untouched during release 109; promoted on Stuart's go
-          gh release view solent-tide-next >/dev/null 2>&1 || gh release create solent-tide-next --title "FirstShift Solent tide layer (next, staging)" --notes "Staging copy for checks; the apps read solent-tide." --latest=false --prerelease
-          gh release upload solent-tide-next out/* --clobber
+          T=solent-tide-east   # 21 Dec: east edge test goes to its own staging release; set back to solent-tide-next afterwards
+          gh release view $T >/dev/null 2>&1 || gh release create $T --title "FirstShift Solent tide layer (next, staging)" --notes "Staging copy for checks; the apps read solent-tide." --latest=false --prerelease
+          gh release upload $T out/* --clobber
           ls -la out
