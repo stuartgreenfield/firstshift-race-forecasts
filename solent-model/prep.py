@@ -67,7 +67,7 @@ wt = (1 - dist[cells[:, 0], cells[:, 1]] / SP) ** 2     # nudging strength: 1 at
 hdr = dict(ny=int(ny), nx=int(nx), lat0=float(lat[0]), lon0=float(lon[0]), dlat=float(r.res[1]), dlon=float(r.res[0]), nb=int(len(cells)), nt=int(len(t)), t0=float(t[0]), dt=float(t[1] - t[0]))
 json.dump(hdr, open(OUT + '/hdr.json', 'w'))
 # per edge-cell time offset (s): Copernicus's tide found late on some edges (Records, 18 Dec); config gives west / south / east offsets
-ow, os_, oe = CFG.get('edge_offset_s_fes', [0, 0, 0]) if MODE == 'fes' else CFG.get('edge_offset_s', [0, 1500, 1500]); off = np.where(cells[:, 1] < SP, ow, np.where(cells[:, 1] >= nx - SP, oe, os_)).astype('<f4')
+ow, os_, oe = CFG.get('edge_offset_s_fes', [0, 0, 0]) if MODE == 'fes' else ([float(x) for x in os.environ['SOLENT_EDGE_OFFSET'].split(',')] if os.environ.get('SOLENT_EDGE_OFFSET') else CFG.get('edge_offset_s', [0, 1500, 1500])); off = np.where(cells[:, 1] < SP, ow, np.where(cells[:, 1] >= nx - SP, oe, os_)).astype('<f4')
 ramp = np.clip((lon[cells[:, 1]] - lon[0]) / CFG.get('edge_ramp_deg', 0.30), 0, 1); off = np.where(cells[:, 1] < SP, ow, ow + (off - ow) * ramp).astype('<f4')
 if MODE == 'fes' and CFG.get('fes_shift_currents', True):
     # 20 Dec 2026: FES gives heights only; the edge currents still come from the Copernicus constituents, whose tide is late on the south and
@@ -78,6 +78,9 @@ if MODE == 'fes' and CFG.get('fes_shift_currents', True):
         if oc[b]: Ub[:, b] = np.interp(t + oc[b], t, Ub[:, b]); Vb[:, b] = np.interp(t + oc[b], t, Vb[:, b])
     print('FES mode: edge currents shifted by up to %.0f s to match the FES heights' % oc.max(), flush=True)
 off.tofile(OUT + '/boff.bin')
+# 21 Dec 2026 edge test: SOLENT_EDGE_UV=none gives the edge currents no time offset (heights keep theirs); the default keeps both the same
+if os.environ.get('SOLENT_EDGE_UV') == 'none': np.zeros_like(off).tofile(OUT + '/boffuv.bin'); print('edge currents: no time offset; heights offset up to %.0f s' % off.max(), flush=True)
+elif os.path.exists(OUT + '/boffuv.bin'): os.remove(OUT + '/boffuv.bin')
 h.astype('<f4').tofile(OUT + '/h.bin'); cells.astype('<i4').tofile(OUT + '/bcells.bin'); wt.astype('<f4').tofile(OUT + '/bw.bin')
 np.stack([Eb, Ub, Vb], 1).astype('<f4').tofile(OUT + '/bdata.bin')   # [nt][3][nb]
 print(hdr)

@@ -13,12 +13,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
+        part: [b]   # 21 Dec 2026 edge test: the week holding the diamond and tide-table checks only
+        edge: [base, nocorr, htsonly]   # baseline 25 min on south and east edges; no edge correction; heights corrected, currents not
         mode: [harm]   # 20 Dec 2026, branch solent-seabed: constituent edges (the FES cache lives on branch solent-model); baseline harm a -9/17, b +9/18 (run 50418014321)
         mann: ['0.025']   # scale of the sea-bed Manning map (0.025 = map as it is)
         include:
-          - { part: a, start: '2026,12,10,0', end: '2026,12,17,0' }
           - { part: b, start: '2026,12,17,12', end: '2026,12,24,12' }
+          - { edge: base, off: '0,1500,1500', uv: same }
+          - { edge: nocorr, off: '0,0,0', uv: same }
+          - { edge: htsonly, off: '0,1500,1500', uv: none }
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -48,12 +51,14 @@ jobs:
           SOLENT_SEABED: '1'
           SOLENT_PORT_MINDEPTH: '5'
           SOLENT_MANN: ${{ matrix.mann }}
+          SOLENT_EDGE_OFFSET: ${{ matrix.off }}
+          SOLENT_EDGE_UV: ${{ matrix.uv }}
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: solent-model-results-${{ matrix.mode }}-${{ matrix.part }}-${{ matrix.mann }}
+          name: solent-model-results-${{ matrix.mode }}-${{ matrix.part }}-${{ matrix.edge }}
           path: |
             solent-model/run/check.txt
             solent-model/run/tidecheck.json

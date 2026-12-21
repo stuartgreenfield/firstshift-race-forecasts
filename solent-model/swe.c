@@ -23,6 +23,9 @@ int main(int argc, char **argv) {
   int *bc = malloc((size_t)nb * 8); f = fopen("run/bcells.bin", "rb"); fread(bc, 4, (size_t)nb * 2, f); fclose(f);
   float *bw = malloc((size_t)nb * 4); f = fopen("run/bw.bin", "rb"); fread(bw, 4, nb, f); fclose(f);
   float *bo = calloc(nb, 4); { FILE *fb = fopen("run/boff.bin", "rb"); if (fb) { if (fread(bo, 4, nb, fb)) {} fclose(fb); } }   /* per edge cell time offset, s (optional) */
+  /* 21 Dec 2026: optional run/boffuv.bin, a separate time offset for the edge currents (Copernicus currents turn on time at the chart
+     diamonds while its sea level is late, so heights and currents may need different offsets); without it the currents use boff.bin */
+  float *bou = malloc((size_t)nb * 4); memcpy(bou, bo, (size_t)nb * 4); { FILE *fb = fopen("run/boffuv.bin", "rb"); if (fb) { if (fread(bou, 4, nb, fb) == (size_t)nb) fprintf(stderr, "edge currents: own time offset (run/boffuv.bin)\n"); fclose(fb); } }
   /* 20 Dec 2026: optional run/mann.bin, float32 per cell, Manning n by sea-bed type (prep.py from EMODnet seabed substrate); the [manning]
      argument then scales it (argument / 0.025), so 0.025 uses the map as it is and 0.020 makes every cell 20 per cent smoother */
   float *mn = NULL; { FILE *fm = fopen("run/mann.bin", "rb"); if (fm) { mn = malloc(N * 4); if (fread(mn, 4, N, fm) != (size_t)N) { free(mn); mn = NULL; } fclose(fm); } }
@@ -115,8 +118,9 @@ int main(int argc, char **argv) {
       int j = bc[2 * b], i = bc[2 * b + 1]; if (L(j,i)) continue;
       double tb = (t + toff + bo[b]) / bdt; int k0 = (int)tb; if (k0 >= nt - 1) k0 = nt - 2; if (k0 < 0) k0 = 0; double a = tb - k0; if (a > 1) a = 1; if (a < 0) a = 0;
       double ee = (1 - a) * bd[((size_t)k0 * 3 + 0) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 0) * nb + b];
-      double ue = (1 - a) * bd[((size_t)k0 * 3 + 1) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 1) * nb + b];
-      double ve = (1 - a) * bd[((size_t)k0 * 3 + 2) * nb + b] + a * bd[((size_t)(k0 + 1) * 3 + 2) * nb + b];
+      double tu = (t + toff + bou[b]) / bdt; int k1 = (int)tu; if (k1 >= nt - 1) k1 = nt - 2; if (k1 < 0) k1 = 0; double c = tu - k1; if (c > 1) c = 1; if (c < 0) c = 0;
+      double ue = (1 - c) * bd[((size_t)k1 * 3 + 1) * nb + b] + c * bd[((size_t)(k1 + 1) * 3 + 1) * nb + b];
+      double ve = (1 - c) * bd[((size_t)k1 * 3 + 2) * nb + b] + c * bd[((size_t)(k1 + 1) * 3 + 2) * nb + b];
       double w = bw[b] * fmin(1.0, dt / 30.0);   /* full strength at the edge relaxes over about 30 s */
       E(j,i) = fmax(E(j,i) + w * (ee - E(j,i)), -H(j,i));
       if (D(j,i) > DMIN) { U(j,i) += w * (ramp * ue - U(j,i)); V(j,i) += w * (ramp * ve - V(j,i)); }
