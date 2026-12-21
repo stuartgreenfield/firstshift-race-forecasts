@@ -9,3 +9,4 @@ area: poole-portland-f06
 area: lizard
 area: lands-end
 area: fastnet
+area: alderney
