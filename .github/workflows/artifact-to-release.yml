@@ -1,0 +1,19 @@
+name: copy test artifacts to a staging release (test only)
+# 21 Dec 2026 (Stuart's yes 11:14): the FORECASTS window cannot download Actions artifacts directly; this copies the Solent edge
+# test run's artifacts to the prerelease solent-edge-test so they can be fetched as release assets. Model output only.
+on:
+  push:
+    branches: [solent-seabed]
+    paths: ['.github/workflows/artifact-to-release.yml']
+permissions: { contents: write, actions: read }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { run-id: '50754295317', github-token: '${{ secrets.GITHUB_TOKEN }}', path: art }
+      - run: |
+          cd art && for d in */; do n=${d%/}; (cd "$n" && zip -q -r "../$n.zip" .); done; ls -la
+          gh release view solent-edge-test -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create solent-edge-test -R "$GITHUB_REPOSITORY" --prerelease --title "Solent edge test (test only)" --notes "Model output of test run 50754295317. Not for the app."
+          gh release upload solent-edge-test *.zip --clobber -R "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
