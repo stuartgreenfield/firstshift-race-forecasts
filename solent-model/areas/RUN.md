@@ -3,3 +3,5 @@
 area: poole-portland
 - 21 Dec 2026 12:45: Start Point next (queued behind Poole to Portland)
 area: start-point
+- 21 Dec 2026 13:45: friction test, Poole to Portland with Manning map x0.6 (Stuart 'Test now'); queued behind Start Point
+area: poole-portland-f06

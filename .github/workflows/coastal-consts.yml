@@ -13,24 +13,25 @@ jobs:
   prep:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    outputs: { area: '${{ steps.a.outputs.area }}', key: '${{ steps.a.outputs.key }}' }
+    outputs: { area: '${{ steps.a.outputs.area }}', key: '${{ steps.a.outputs.key }}', data: '${{ steps.a.outputs.data }}' }
     steps:
       - uses: actions/checkout@v4
       - id: a
         run: |
           A=$(grep -o 'area: [a-z0-9-]*' solent-model/areas/RUN.md | tail -1 | cut -d' ' -f2); test -s solent-model/areas/$A.json
-          echo "area=$A" >> "$GITHUB_OUTPUT"; echo "key=coastal-$A-$(sha1sum solent-model/areas/$A.json solent-model/harm.py solent-model/z0.py | sha1sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+          echo "area=$A" >> "$GITHUB_OUTPUT"; K=$(python3 -c "import json;c=json.load(open('solent-model/areas/$A.json'));print(c['data'],c['box'],c.get('open','wse'))" | cat - solent-model/harm.py solent-model/z0.py | sha1sum | cut -c1-12)   # inputs only, so variants of an area share them
+          D=$(python3 -c "import json;print(json.load(open('solent-model/areas/$A.json'))['data'].split('/')[-1])"); echo "data=$D" >> "$GITHUB_OUTPUT"; echo "key=coastal-$D-$K" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy rasterio numcodecs utide "pyTMD==3.0.9" netCDF4
       - uses: actions/cache/restore@v4
         id: c
-        with: { path: 'solent-model/data/${{ steps.a.outputs.area }}', key: '${{ steps.a.outputs.key }}' }
+        with: { path: 'solent-model/data/${{ steps.a.outputs.data }}', key: '${{ steps.a.outputs.key }}' }
       - if: steps.c.outputs.cache-hit != 'true'
         run: SOLENT_CFG=areas/${{ steps.a.outputs.area }}.json bash solent-model/areaprep.sh
       - if: steps.c.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: 'solent-model/data/${{ steps.a.outputs.area }}', key: '${{ steps.a.outputs.key }}' }
+        with: { path: 'solent-model/data/${{ steps.a.outputs.data }}', key: '${{ steps.a.outputs.key }}' }
   part:
     needs: prep
     strategy:
@@ -45,12 +46,12 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy rasterio numcodecs utide "pyTMD==3.0.9" netCDF4
       - uses: actions/cache/restore@v4
-        with: { path: 'solent-model/data/${{ needs.prep.outputs.area }}', key: '${{ needs.prep.outputs.key }}', fail-on-cache-miss: true }
+        with: { path: 'solent-model/data/${{ needs.prep.outputs.data }}', key: '${{ needs.prep.outputs.key }}', fail-on-cache-miss: true }
       - name: model run, 2 days of the 36
         run: |
           B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 2 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 2 * 86400 ))
           S=$(date -u -d @$S0 +%Y,%-m,%-d,%-H); E=$(date -u -d @$E0 +%Y,%-m,%-d,%-H)
-          SOLENT_CFG=areas/${{ needs.prep.outputs.area }}.json SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.025 bash solent-model/pipeline.sh
+          SOLENT_CFG=areas/${{ needs.prep.outputs.area }}.json SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=$(python3 -c "import json;print(json.load(open('solent-model/areas/${{ needs.prep.outputs.area }}.json')).get('manning',0.025))") bash solent-model/pipeline.sh
           cd solent-model && SOLENT_CFG=$PWD/areas/${{ needs.prep.outputs.area }}.json python3 pack_uv.py run ../uv_part${{ matrix.part }}.npz
       - uses: actions/upload-artifact@v4
         with: { name: 'uv-part-${{ matrix.part }}', path: 'uv_part${{ matrix.part }}.npz', retention-days: 5 }
