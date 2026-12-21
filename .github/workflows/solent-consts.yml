@@ -34,9 +34,9 @@ jobs:
             solent-model/data/harm.pkl
             solent-model/data/bathy.tif
             solent-model/data/z0pts.npy
-          key: solent-big-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py') }}
+          key: solent-consts-data-${{ hashFiles('solent-model/config.json', 'solent-model/harm.py') }}
           restore-keys: |
-            solent-big-data-
+            solent-consts-data-
       - name: model run, 2 days of the 36
         run: |
           B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 2 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 2 * 86400 ))
@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # 20 Dec: to a staging release, so the test app (which reads solent-tide) is untouched during release 109; promoted on Stuart's go
-          T=solent-tide-big   # 21 Dec 17:45: bigger-area test (south edge 50.35N, east edge 0.55W) to its own staging release; set back to solent-tide-next afterwards
+          T=solent-tide-next   # staging release; the apps read solent-tide (promoted only on Stuart's go)
           gh release view $T >/dev/null 2>&1 || gh release create $T --title "FirstShift Solent tide layer (next, staging)" --notes "Staging copy for checks; the apps read solent-tide." --latest=false --prerelease
           gh release upload $T out/* --clobber
           ls -la out
