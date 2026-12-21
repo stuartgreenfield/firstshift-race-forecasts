@@ -7,3 +7,4 @@ area: start-point
 area: poole-portland-f06
 - 21 Dec 2026 14:45: friction x0.6 chosen for all areas (Stuart); Lizard next
 area: lizard
+area: lands-end
