@@ -36,6 +36,7 @@ jobs:
     needs: prep
     strategy:
       fail-fast: false
+      max-parallel: 12   # 21 Dec 19:2x: leave GitHub job slots for the live forecast downloads (20 at once on the free plan); they queued behind the test builds this afternoon
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
     runs-on: ubuntu-latest
