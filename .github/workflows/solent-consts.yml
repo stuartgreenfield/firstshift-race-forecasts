@@ -17,7 +17,7 @@ jobs:
   part:
     strategy:
       fail-fast: false
-      max-parallel: 12   # 21 Dec 19:2x: leave job slots for the live forecast downloads
+      max-parallel: 6   # 21 Dec 20:25: leave plenty of GitHub job slots (20 at once) for the live forecasts; the ECMWF family alone uses about 11
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]   # 21 Dec 2026 (Stuart: 18 parts): 2 days each, about 1 h instead of 3
     runs-on: ubuntu-latest
