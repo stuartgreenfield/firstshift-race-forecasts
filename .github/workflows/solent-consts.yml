@@ -41,7 +41,7 @@ jobs:
         run: |
           B=$(date -u -d 2026-12-20 +%s); S0=$(( B + ${{ matrix.part }} * 2 * 86400 - 12 * 3600 )); E0=$(( B + (${{ matrix.part }} + 1) * 2 * 86400 ))
           S=$(date -u -d @$S0 +%Y,%-m,%-d,%-H); E=$(date -u -d @$E0 +%Y,%-m,%-d,%-H)
-          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.025 bash solent-model/pipeline.sh
+          SOLENT_START=$S SOLENT_END=$E SOLENT_MODE=harm SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.015 bash solent-model/pipeline.sh
           cd solent-model && python3 pack_uv.py run ../uv_part${{ matrix.part }}.npz
       - uses: actions/upload-artifact@v4
         with:
