@@ -12,6 +12,7 @@ separate layer so the stream files above stay exactly as the test app reads them
 App: z(t) = mean_z + sum_k f_k(day) [a_z,k cos(th0_k(day) + speed_k * hours) + b_z,k sin(...)]  (th0, f and speeds as in fssolc.json)
 Usage: python3 fitconst.py parts_dir out_dir"""
 import sys, os, glob, json, calendar, numpy as np, pyTMD.constituents as C
+CFG = json.load(open(os.environ["SOLENT_CFG"])) if os.environ.get("SOLENT_CFG") else {}   # 21 Dec 2026: area config (parts, prefix, name); Solent defaults without it
 PD, OD = sys.argv[1], sys.argv[2]; os.makedirs(OD, exist_ok=True)
 FIT = ['o1', 'k1', 'n2', 'm2', 's2', 'l2', 'mu2', 'm3', 'mn4', 'm4', 'ms4', 'm6', '2ms6', '2mn6', 'm8']
 TIED = {'p1': ('k1', 0.331), 'k2': ('s2', 0.272)}
@@ -66,12 +67,13 @@ def write(name, sub, la0, dla, lo0, dlo):   # sub: [plane, sy, sx] float, NaN of
                 bytes=int(D.nbytes), res_m=int(round(dla * 111000 / 100) * 100))
 grid = np.full((Q.shape[0], ny, nx), np.nan, np.float32); grid[:, mask] = Q
 lon = lon0 + np.arange(nx) * dlon
-PARTS = {'west': (-9, -1.45), 'central': (-1.45, -1.15), 'east': (-1.15, 9)}   # Poole Bay to Yarmouth; Cowes and Southampton Water; Portsmouth to Selsey
+PARTS = {k: tuple(v) for k, v in CFG['parts'].items()} if 'parts' in CFG else {'west': (-9, -1.45), 'central': (-1.45, -1.15), 'east': (-1.15, 9)}
+PFX = CFG.get('prefix', 'fssol'); LNAME = CFG.get('name', 'Solent')   # 21 Dec 2026: other areas   # Poole Bay to Yarmouth; Cowes and Southampton Water; Portsmouth to Selsey
 files = {}
 for pn, (w, e) in PARTS.items():
     xs = np.flatnonzero((lon >= w) & (lon < e))
     if not len(xs): continue
-    files['100-' + pn] = write('fssolc-100-' + pn, grid[:, :, xs[0]:xs[-1] + 1], lat0, dlat, float(lon[xs[0]]), dlon)
+    files['100-' + pn] = write(PFX + 'c-100-' + pn, grid[:, :, xs[0]:xs[-1] + 1], lat0, dlat, float(lon[xs[0]]), dlon)
 def half(sub):   # 200 m: mean of the sea cells in each 2 x 2 block (at least 2 of 4)
     npl, sy, sx = sub.shape; hy, hx = sy // 2, sx // 2; g4 = sub[:, :hy * 2, :hx * 2].reshape(npl, hy, 2, hx, 2); cnt = (~np.isnan(g4[0])).sum((1, 3))
     with np.errstate(invalid='ignore', divide='ignore'): s = np.nansum(g4, (2, 4)) / np.maximum(cnt, 1)
@@ -80,17 +82,17 @@ for pn, (w, e) in PARTS.items():   # each part also at 200 m (the phone file); a
     xs = np.flatnonzero((lon >= w) & (lon < e))
     if not len(xs): continue
     x0 = xs[0] - (xs[0] % 2); x1 = xs[-1] + 1 + ((xs[-1] + 1 - x0) % 2)
-    files['200-' + pn] = write('fssolc-200-' + pn, half(grid[:, :, x0:min(x1, nx)]), lat0 + dlat / 2, dlat * 2, float(lon[x0]) + dlon / 2, dlon * 2)
+    files['200-' + pn] = write(PFX + 'c-200-' + pn, half(grid[:, :, x0:min(x1, nx)]), lat0 + dlat / 2, dlat * 2, float(lon[x0]) + dlon / 2, dlon * 2)
 # per-day table: th at 00:00 UTC (deg, 0..360) and f, for 400 days from D0 (the 1st of the month of the run)
 tm = time_first = t[0]; D0 = calendar.timegm(tuple(list(__import__('time').gmtime(t[0])[:2]) + [1, 0, 0, 0]))
 days = D0 + 86400.0 * np.arange(400)
 pu, pf, G = C.arguments(days / 86400.0 + 40587.0, ALL, corrections='FES'); th0 = (G + np.degrees(pu)) % 360
 _, _, G1 = C.arguments(np.array([days[0], days[0] + 3600]) / 86400.0 + 40587.0, ALL, corrections='FES'); speed = (G1[1] - G1[0]) % 360
-hdr = dict(id='fssolc', name='FirstShift Solent tide constants', units='mm/s', scale=0.001,
-           note='FirstShift Solent tide model, tide only; constants fitted to a %.0f-day run; P1 and K2 inferred from K1 and S2' % ((t[-1] - t[0]) / 86400),
+hdr = dict(id=PFX + 'c', name='FirstShift ' + LNAME + ' tide constants', units='mm/s', scale=0.001,
+           note='FirstShift ' + LNAME + ' tide model, tide only; constants fitted to a %.0f-day run; P1 and K2 inferred from K1 and S2' % ((t[-1] - t[0]) / 86400),
            constituents=[[n, float(s)] for n, s in zip(ALL, speed)], planes='mean_u, mean_v, then per constituent a_u, b_u, a_v, b_v',
            d0=int(D0), th0=np.round(th0, 3).tolist(), f=np.round(pf, 4).tolist(), parts=files, run=[float(t[0]), float(t[-1])])
-json.dump(hdr, open(os.path.join(OD, 'fssolc.json'), 'w'))
+json.dump(hdr, open(os.path.join(OD, PFX + 'c.json'), 'w'))
 for k, v in files.items(): print('file', k, v['file'], '%.1f MB' % (v['bytes'] / 1e6), v['ny'], 'x', v['nx'], 'res', v['res_m'])
 if HAVE_Z:   # heights layer: mean_z, then a_z, b_z per constituent; 200 m whole box
     zpl = [res['z'][0]]
@@ -98,11 +100,11 @@ if HAVE_Z:   # heights layer: mean_z, then a_z, b_z per constituent; 200 m whole
     QZ = np.clip(np.round(np.stack(zpl)), -32767, 32767).astype(np.int16)
     gz = np.full((QZ.shape[0], ny, nx), np.nan, np.float32); gz[:, mask] = QZ
     x1 = nx - (nx % 2)
-    fz = write('fssolh-200', half(gz[:, :, :x1]), lat0 + dlat / 2, dlat * 2, lon0 + dlon / 2, dlon * 2)
-    json.dump(dict(id='fssolh', name='FirstShift Solent tide heights', units='mm about mean sea level', scale=0.001,
-                   note='FirstShift Solent tide model, tide only, sea level; same constituents, th0, f and speeds as fssolc.json',
+    fz = write(PFX + 'h-200', half(gz[:, :, :x1]), lat0 + dlat / 2, dlat * 2, lon0 + dlon / 2, dlon * 2)
+    json.dump(dict(id=PFX + 'h', name='FirstShift ' + LNAME + ' tide heights', units='mm about mean sea level', scale=0.001,
+                   note='FirstShift ' + LNAME + ' tide model, tide only, sea level; same constituents, th0, f and speeds as fssolc.json',
                    constituents=hdr['constituents'], planes='mean_z, then per constituent a_z, b_z', d0=int(D0), th0=hdr['th0'], f=hdr['f'],
-                   grid=fz, run=hdr['run']), open(os.path.join(OD, 'fssolh.json'), 'w'))
+                   grid=fz, run=hdr['run']), open(os.path.join(OD, PFX + 'h.json'), 'w'))
     print('file heights', fz['file'], '%.1f MB' % (fz['bytes'] / 1e6), fz['ny'], 'x', fz['nx'])
 # self-check: the app formula from the header reproduces the fit at the run's own hours
 def app_u(cell_planes, tt):

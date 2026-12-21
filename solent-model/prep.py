@@ -16,7 +16,11 @@ for j0 in range(0, ny, 32):   # in bands of rows, so memory stays small however 
 h = -z + Z0                                  # still-water depth below MSL (negative = above MSL)
 # open edges: west (i=0), south (j=0), east (i=nx-1); north edge is land. Sponge cells: within SP of an open edge, and wet-ish (h>-5)
 J, I = np.mgrid[0:ny, 0:nx]
-dist = np.minimum(np.minimum(I, nx - 1 - I), J).astype(float)
+OPEN = CFG.get('open', 'wse')   # 21 Dec 2026: open edges per area (w, s, e, n); the Solent's north edge is land
+dist = np.full((ny, nx), 1e9)
+for k, a in (('w', I), ('e', nx - 1 - I), ('s', J), ('n', ny - 1 - J)):
+    if k in OPEN: dist = np.minimum(dist, a)
+dist = dist.astype(float)
 band = (dist < SP) & (h > -5)
 cells = np.argwhere(band); print('grid', ny, nx, 'sponge cells', len(cells), 'max depth', h.max())
 s = cmems.Store(cmems.SSH); c = cmems.Store(cmems.CUR)

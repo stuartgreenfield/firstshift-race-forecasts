@@ -15,7 +15,7 @@ S, N, W, E = CFG['box']; h = json.load(open(os.path.join(RUN, 'hdr.json'))); ny,
 N7 = {11: 0.019, 12: 0.020, 13: 0.021, 2: 0.022, 4: 0.026, 3: 0.027, 5: 0.032}
 DEFAULT = 0.025
 def get(layer):
-    cache = os.path.join(HERE, 'data', 'seabed-%s.json' % layer)
+    cache = os.path.join(HERE, CFG.get('data', 'data'), 'seabed-%s.json' % layer)
     if not os.path.exists(cache):
         url = ('https://drive.emodnet-geology.eu/geoserver/gtk/wfs?service=WFS&version=1.1.0&request=GetFeature&typeName=gtk:%s'
                '&outputFormat=application/json&srsName=EPSG:4326&bbox=%s,%s,%s,%s,EPSG:4326') % (layer, W, S, E, N)
@@ -33,7 +33,7 @@ for layer in ('seabed_substrate_1m', 'seabed_substrate_250k'):   # finer map dra
     sh = get(layer)
     if sh:
         R = rasterize(sh, out_shape=(ny, nx), transform=tr, fill=0, dtype='float32'); M = np.where(R > 0, R, M)
-if (M == DEFAULT).all(): sys.exit('seabed: no substrate polygons over the box')
+if (M == DEFAULT).all(): print('seabed: no substrate polygons over the box; Manning 0.025 everywhere')   # 21 Dec 2026: not fatal for other areas
 M = M[::-1]   # back to south-up rows like the model
 M.astype('<f4').tofile(os.path.join(RUN, 'mann.bin'))
 vals, c = np.unique(np.round(M, 3), return_counts=True)

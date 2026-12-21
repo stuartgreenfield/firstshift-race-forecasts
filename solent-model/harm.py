@@ -11,7 +11,9 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'data', 'harm.pkl
 SP = 15
 r = rasterio.open(os.path.join(HERE, CFG['bathy'])); z = r.read(1).astype('f8')[::-1]
 ny, nx = z.shape; lat = r.bounds.bottom + (np.arange(ny) + .5) * r.res[1]; lon = r.bounds.left + (np.arange(nx) + .5) * r.res[0]
-J, I = np.mgrid[0:ny, 0:nx]; dist = np.minimum(np.minimum(I, nx - 1 - I), J)
+J, I = np.mgrid[0:ny, 0:nx]; OPEN = CFG.get('open', 'wse'); dist = np.full((ny, nx), 10**9)
+for k, a in (('w', I), ('e', nx - 1 - I), ('s', J), ('n', ny - 1 - J)):
+    if k in OPEN: dist = np.minimum(dist, a)
 band = (dist < SP) & (z < 5); cells = np.argwhere(band)          # same band as prep.py (generous: z<5 m above LAT)
 s = cmems.Store(cmems.SSH); c = cmems.Store(cmems.CUR)
 cy = np.unique(np.clip(np.searchsorted(s.lat, lat[np.unique(cells[:, 0])]) + np.array([[-1], [0]]), 0, len(s.lat) - 1))
@@ -20,7 +22,7 @@ need = sorted({(int(a), int(b)) for a in cy for b in cx
                if any((abs(s.lat[a] - lat[jj]) < 0.02) and (abs(s.lon[b] - lon[ii]) < 0.04) for jj, ii in cells[::25])})
 print('copernicus cells', len(need), flush=True)
 T0, T1 = s.t[0], s.t[-1]
-RAW = os.path.join(HERE, 'data', 'harm_raw.npz')   # the downloaded record, kept so a refit does not download again
+RAW = os.path.join(HERE, CFG.get('data', 'data'), 'harm_raw.npz')   # the downloaded record, kept so a refit does not download again
 if os.path.exists(RAW) and list(map(tuple, np.load(RAW)['need'])) == need:
     R = np.load(RAW); t, E, U, V = R['t'], R['E'], R['U'], R['V']
 else:

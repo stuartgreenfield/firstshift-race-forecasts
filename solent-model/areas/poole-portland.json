@@ -1,0 +1,6 @@
+{"name": "Poole to Portland", "prefix": "fsc_pp", "box": [50.45, 50.76, -2.62, -1.95], "open": "wse",
+ "data": "data/poole-portland", "bathy": "data/poole-portland/bathy.tif", "z0": "data/poole-portland/z0pts.npy", "harm": "data/poole-portland/harm.pkl", "run": "run",
+ "start": "2026,12,20,0", "end": "2026,12,27,0", "spinup_h": 12, "manning": 0.025, "edge_offset_s": [0, 0, 0], "edge_ramp_deg": 0.30, "out_every_s": 3600,
+ "parts": {"portland": [-9, -2.30], "purbeck": [-2.30, 9]},
+ "ports": {"Weymouth": [50.608, -2.446], "Portland": [50.565, -2.438], "Portland Bill": [50.512, -2.457], "Lulworth": [50.617, -2.249], "Swanage": [50.609, -1.950], "Poole Entrance": [50.678, -1.948]},
+ "note": "Stuart 21 Dec 2026: build the other inshore areas, Poole to Portland first; boxes agreed ('these are good go'); parts as drawn."}
