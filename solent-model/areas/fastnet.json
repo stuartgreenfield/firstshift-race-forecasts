@@ -1,0 +1,48 @@
+{
+ "name": "Fastnet Rock",
+ "prefix": "fsc_fn",
+ "box": [
+  51.28,
+  51.5,
+  -9.8,
+  -9.4
+ ],
+ "open": "wsen",
+ "data": "data/fastnet",
+ "bathy": "data/fastnet/bathy.tif",
+ "z0": "data/fastnet/z0pts.npy",
+ "harm": "data/fastnet/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "fastnet": [
+   -99,
+   99
+  ]
+ },
+ "ports": {
+  "Fastnet Rock": [
+   51.389,
+   -9.603
+  ],
+  "Crookhaven": [
+   51.47,
+   -9.72
+  ],
+  "Cape Clear": [
+   51.443,
+   -9.49
+  ]
+ },
+ "note": "Stuart 21 Dec 2026: boxes 'these are good go'; parts as drawn."
+}

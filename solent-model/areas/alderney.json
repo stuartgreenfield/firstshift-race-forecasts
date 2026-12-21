@@ -1,0 +1,56 @@
+{
+ "name": "Alderney Race and Cherbourg",
+ "prefix": "fsc_al",
+ "box": [
+  49.55,
+  49.82,
+  -2.45,
+  -1.45
+ ],
+ "open": "wsen",
+ "data": "data/alderney",
+ "bathy": "data/alderney/bathy.tif",
+ "z0": "data/alderney/z0pts.npy",
+ "harm": "data/alderney/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "alderney": [
+   -9,
+   -1.85
+  ],
+  "cherbourg": [
+   -1.85,
+   9
+  ]
+ },
+ "ports": {
+  "Braye": [
+   49.725,
+   -2.197
+  ],
+  "Casquets": [
+   49.718,
+   -2.377
+  ],
+  "Goury": [
+   49.714,
+   -1.947
+  ],
+  "Cherbourg": [
+   49.65,
+   -1.62
+  ]
+ },
+ "note": "Stuart 21 Dec 2026: boxes 'these are good go'; parts as drawn."
+}
