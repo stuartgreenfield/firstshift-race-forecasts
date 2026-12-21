@@ -5,3 +5,5 @@ area: poole-portland
 area: start-point
 - 21 Dec 2026 13:45: friction test, Poole to Portland with Manning map x0.6 (Stuart 'Test now'); queued behind Start Point
 area: poole-portland-f06
+- 21 Dec 2026 14:45: friction x0.6 chosen for all areas (Stuart); Lizard next
+area: lizard

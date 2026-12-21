@@ -15,7 +15,7 @@
  "start": "2026,12,20,0",
  "end": "2026,12,27,0",
  "spinup_h": 12,
- "manning": 0.025,
+ "manning": 0.015,
  "edge_offset_s": [
   0,
   0,
@@ -48,5 +48,5 @@
    -5.258
   ]
  },
- "note": "Stuart 21 Dec 2026: boxes 'these are good go'; parts as drawn."
+ "note": "Stuart 21 Dec 2026: boxes 'these are good go'; parts as drawn. Friction map x0.6 (Stuart 21 Dec 14:4x: 'Yes, use x0.6')."
 }
