@@ -40,3 +40,6 @@ area: poole-portland-f08
 
 - 22 Dec 2026 16:45: alderney-f10 (friction x1.0)
 area: alderney-f10
+
+- 22 Dec 2026 17:57: north-sea-harwich-f10 (friction x1.0)
+area: north-sea-harwich-f10
