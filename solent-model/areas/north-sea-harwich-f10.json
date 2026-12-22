@@ -1,0 +1,49 @@
+{
+ "name": "North Sea Race: Harwich start",
+ "prefix": "fsc_hw10",
+ "box": [
+  51.75,
+  52.1,
+  1.15,
+  1.9
+ ],
+ "open": "wsen",
+ "data": "data/harwich",
+ "bathy": "data/harwich/bathy.tif",
+ "z0": "data/harwich/z0pts.npy",
+ "harm": "data/harwich/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "harwich": [
+   -9,
+   9
+  ]
+ },
+ "ports": {
+  "Harwich": [
+   51.945,
+   1.29
+  ],
+  "Orford Ness": [
+   52.08,
+   1.58
+  ],
+  "Sunk": [
+   51.85,
+   1.58
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 06:3x: North Sea Race (RORC, Harwich to Scheveningen), option 'A: three 100 m boxes'; Copernicus for the open sea between. Friction map x0.6. 22 Dec 09:4x: all four edges open: a closed west edge across the Colne/Blackwater approaches made the first Harwich build unstable (speeds 10 to 28 m/s at the wall); with it open a local test stayed under 3.3 m/s. 22 Dec 10:3x: depths smoothed inside the edge sponge band (edge_smooth 7): the first Smith's Knoll build showed a steady 13.7 m/s at a step in the depths on the west edge; a local test with smoothing peaked at 1.5 m/s. 22 Dec 12:4x: friction x1.0 test (x0.6 build 20 to 70 per cent strong inshore against Stuart's atlas).",
+ "edge_smooth": 7
+}
