@@ -29,3 +29,5 @@ area: north-sea-harwich
 area: north-sea-harwich
 - 22 Dec 2026 10:38: Smith's Knoll rebuilt with smoothed edge depths
 area: north-sea-smiths-knoll
+- 22 Dec 2026 12:36: Scheveningen (all edges open, smoothed edge depths)
+area: north-sea-scheveningen
