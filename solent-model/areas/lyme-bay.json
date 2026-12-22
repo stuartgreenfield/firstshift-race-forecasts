@@ -1,0 +1,68 @@
+{
+ "name": "Lyme Bay",
+ "prefix": "fsc_lb",
+ "box": [
+  50.2,
+  50.75,
+  -3.6,
+  -2.55
+ ],
+ "open": "wse",
+ "data": "data/lyme-bay",
+ "bathy": "data/lyme-bay/bathy.tif",
+ "z0": "data/lyme-bay/z0pts.npy",
+ "harm": "data/lyme-bay/harm.pkl",
+ "run": "run",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.02,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "parts": {
+  "west": [
+   -9,
+   -3.05
+  ],
+  "east": [
+   -3.05,
+   9
+  ]
+ },
+ "ports": {
+  "Dartmouth": [
+   50.34,
+   -3.565
+  ],
+  "Brixham": [
+   50.397,
+   -3.513
+  ],
+  "Torquay": [
+   50.46,
+   -3.527
+  ],
+  "Teignmouth": [
+   50.543,
+   -3.495
+  ],
+  "Exmouth": [
+   50.613,
+   -3.414
+  ],
+  "Lyme Regis": [
+   50.722,
+   -2.937
+  ],
+  "West Bay": [
+   50.711,
+   -2.764
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 20:0x: Lyme Bay box 'Yes, as drawn' (drawn 22 Dec 01:06) and friction 'x0.8, middle'. Test only."
+}
