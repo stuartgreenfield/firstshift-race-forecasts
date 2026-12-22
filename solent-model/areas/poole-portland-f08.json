@@ -1,0 +1,64 @@
+{
+ "name": "Poole to Portland",
+ "prefix": "fsc_pp8",
+ "box": [
+  50.45,
+  50.76,
+  -2.62,
+  -1.95
+ ],
+ "open": "wse",
+ "data": "data/poole-portland",
+ "bathy": "data/poole-portland/bathy.tif",
+ "z0": "data/poole-portland/z0pts.npy",
+ "harm": "data/poole-portland/harm.pkl",
+ "run": "run",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.02,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "parts": {
+  "portland": [
+   -9,
+   -2.3
+  ],
+  "purbeck": [
+   -2.3,
+   9
+  ]
+ },
+ "ports": {
+  "Weymouth": [
+   50.608,
+   -2.446
+  ],
+  "Portland": [
+   50.565,
+   -2.438
+  ],
+  "Portland Bill": [
+   50.512,
+   -2.457
+  ],
+  "Lulworth": [
+   50.617,
+   -2.249
+  ],
+  "Swanage": [
+   50.609,
+   -1.95
+  ],
+  "Poole Entrance": [
+   50.678,
+   -1.948
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 08:2x: 'Yes, test x0.8 and x1.0' after his western Channel atlas pages showed Alderney Race 45-80% and Portland 25-45% too strong at x0.6. Same inputs; test only."
+}
