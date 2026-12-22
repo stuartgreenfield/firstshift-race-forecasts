@@ -19,3 +19,5 @@ area: poole-portland
 area: alderney
 - 22 Dec 2026 06:40: North Sea Race (Stuart: option A, three 100 m boxes): Harwich start first
 area: north-sea-harwich
+- 22 Dec 2026 06:41: then Smith's Knoll
+area: north-sea-smiths-knoll
