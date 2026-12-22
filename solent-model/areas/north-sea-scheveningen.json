@@ -1,0 +1,44 @@
+{
+ "name": "North Sea Race: Scheveningen finish",
+ "prefix": "fsc_sv",
+ "box": [
+  51.95,
+  52.25,
+  3.85,
+  4.35
+ ],
+ "open": "wsn",
+ "data": "data/scheveningen",
+ "bathy": "data/scheveningen/bathy.tif",
+ "z0": "data/scheveningen/z0pts.npy",
+ "harm": "data/scheveningen/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.015,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "scheveningen": [
+   -9,
+   9
+  ]
+ },
+ "ports": {
+  "Scheveningen": [
+   52.105,
+   4.27
+  ],
+  "Hook of Holland": [
+   51.98,
+   4.12
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 06:3x: North Sea Race (RORC, Harwich to Scheveningen), option 'A: three 100 m boxes'; Copernicus for the open sea between. Friction map x0.6."
+}

@@ -17,3 +17,5 @@ area: start-point
 area: poole-portland
 - 22 Dec 2026 01:40: Alderney box widened west to 2.60W (Casquets and the Swinge were near the west edge)
 area: alderney
+- 22 Dec 2026 06:40: North Sea Race (Stuart: option A, three 100 m boxes): Harwich start first
+area: north-sea-harwich

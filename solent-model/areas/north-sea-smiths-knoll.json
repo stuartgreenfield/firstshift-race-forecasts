@@ -1,0 +1,44 @@
+{
+ "name": "North Sea Race: Smith's Knoll",
+ "prefix": "fsc_sk",
+ "box": [
+  52.65,
+  53.05,
+  1.85,
+  2.55
+ ],
+ "open": "wsen",
+ "data": "data/smithsknoll",
+ "bathy": "data/smithsknoll/bathy.tif",
+ "z0": "data/smithsknoll/z0pts.npy",
+ "harm": "data/smithsknoll/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.015,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "smithsknoll": [
+   -9,
+   9
+  ]
+ },
+ "ports": {
+  "Smith's Knoll": [
+   52.725,
+   2.3
+  ],
+  "Winterton": [
+   52.72,
+   1.7
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 06:3x: North Sea Race (RORC, Harwich to Scheveningen), option 'A: three 100 m boxes'; Copernicus for the open sea between. Friction map x0.6."
+}
