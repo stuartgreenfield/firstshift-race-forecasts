@@ -22,6 +22,10 @@ for k, a in (('w', I), ('e', nx - 1 - I), ('s', J), ('n', ny - 1 - J)):
     if k in OPEN: dist = np.minimum(dist, a)
 dist = dist.astype(float)
 band = (dist < SP) & (h > -5)
+if CFG.get('edge_smooth', 0):   # 22 Dec 2026: smooth the depths inside the sponge band (a sharp step at an open edge made spurious edge speeds)
+    from scipy.ndimage import uniform_filter
+    k = int(CFG['edge_smooth']); wet = h > 0.5; hs = uniform_filter(np.where(wet, h, 0.0), k) / np.maximum(uniform_filter(wet.astype(float), k), 1e-6)
+    m = (dist < SP) & wet & (hs > 0.5); h = np.where(m, hs, h); print('edge_smooth', k, 'cells', int(m.sum()))
 cells = np.argwhere(band); print('grid', ny, nx, 'sponge cells', len(cells), 'max depth', h.max())
 s = cmems.Store(cmems.SSH); c = cmems.Store(cmems.CUR)
 # Copernicus cells covering the band (+1 cell margin)
