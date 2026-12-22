@@ -21,3 +21,5 @@ area: alderney
 area: north-sea-harwich
 - 22 Dec 2026 06:41: then Smith's Knoll
 area: north-sea-smiths-knoll
+- 22 Dec 2026 08:26: then Scheveningen
+area: north-sea-scheveningen
