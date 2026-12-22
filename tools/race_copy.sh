@@ -14,7 +14,11 @@ SRC=$PWD; BRANCHES=${RACE_ONLY:-live test}; HOLD=${HOLD_LIVE-ukvl ukvh shom}   #
 # 19 Dec 2026 (HW1, sea level layers nwsssh and ibissh, kind 'level'): an app whose code does not know a layer KIND fails to read pack.json
 # (router.js emptyPack has no slot for it), so these are held out of EVERY Race branch, test included, whose pages do not name them.
 # The test copy takes them as soon as a test build that knows them is on the test site; live the same after a release.
-HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol}   # fssol: FirstShift Solent tide constants, layers fssol_t1 to fssol_t3 (19 Dec 2026)
+HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol fssolx}   # fssol: FirstShift Solent tide constants, layers fssol_t1 to fssol_t3 (19 Dec 2026)
+# 22 Dec 2026 (Stuart 12:04 card "Solent rebuild" for the test app; TOOLS 12:27 (b) "same ids fssol_t1..t3 on test, old t1..t3 stay on live"):
+# the rebuild is published as fssolx_t1..t3, which no app names, so it is held from every copy; SWAP_TEST gives it to the TEST copy only, in
+# place of fssol_t1..t3 and under their names (files and pack.json ids). Live keeps the old fssol. SWAP_TEST= (empty) turns the swap off.
+SWAP=${SWAP_TEST-fssolx=fssol}
 git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
 [ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
 git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
@@ -39,19 +43,43 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
     RE=$(echo "$OUT" | sed 's/ /|/g')
     FILES=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($RE)(_t[0-9]+)?-[^/]+$")   # a model may come in tiles, <id>_t<n> (fssol, 19 Dec 2026)
   fi
-  if [ -z "$FILES" ]; then copy "$B" "$SRC"; return $?; fi
-  echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | wc -l) files)"
+  local SW="" NEWF="" F
+  if [ "$B" = test ] && [ -n "$SWAP" ]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
+  if [ -z "$FILES" ] && [ -z "$SW" ]; then copy "$B" "$SRC"; return $?; fi
+  echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | grep -c . ) files)"
+  [ -n "$SW" ] && echo "$B: ${SW%%=*} given to the $B copy as ${SW#*=} ($(echo "$NEWF" | wc -l) files)"
   # a version of the published forecasts without those layers, made inside this repository (nothing is pushed anywhere)
   # 19 Dec 2026: the folder is named firstshift-race-forecasts, because TOOLS's push step (push_race_test.sh, forecast source guard of
   # 16 Dec) refuses a source whose origin does not name that repository; this version IS this repository's site, less the held layers
   L=${RUNNER_TEMP:-/tmp}/race-$B/firstshift-race-forecasts; rm -rf "$L" "$L.git" "$L.index"; mkdir -p "$(dirname "$L")"
   export GIT_INDEX_FILE="$L.index"
   git -C "$SRC" read-tree origin/site || return 1
-  echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
+  if [ -n "$SW" ]; then   # the swap: in each pack folder that has the new files, the old files out, the new ones under the old names
+    for F in $(echo "$NEWF" | sed -E "s#/pack/${SW%%=*}_t[0-9]+-[^/]+\$##" | sort -u); do
+      git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^$F/pack/${SW#*=}_t[0-9]+-[^/]+$" | git -C "$SRC" update-index --force-remove --stdin || return 1
+    done
+    for F in $NEWF; do
+      git -C "$SRC" update-index --add --cacheinfo 100644,"$(git -C "$SRC" rev-parse "origin/site:$F")","$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t#/pack/${SW#*=}_t#")" || return 1
+    done
+  fi
+  [ -z "$FILES" ] || echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
   for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
-    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" python3 -c '
+    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" python3 -c '
 import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
+if os.environ.get("SW"):   # the swap (22 Dec 2026): new layers renamed to the old ids, old layers dropped, only in packs that have the new ones
+    n, o = os.environ["SW"].split("=")
+    base = lambda l: re.sub(r"_t[0-9]+$", "", str(l.get("id"))) if isinstance(l, dict) else None
+    if any(base(l) == n for l in m.get("layers", [])):
+        ls = []
+        for l in m["layers"]:
+            if base(l) == o: continue
+            if base(l) == n:
+                l["id"] = o + l["id"][len(n):]
+                for c in ("full", "lite"):
+                    if isinstance(l.get(c), dict) and str(l[c].get("file", "")).startswith(n + "_t"): l[c]["file"] = o + l[c]["file"][len(n):]
+            ls.append(l)
+        m["layers"] = ls
 m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and re.sub(r"_t[0-9]+$", "", str(l.get("id"))) in hold)]
 for k in hold: (m.get("runs") or {}).pop(k, None)
 sys.stdout.write(json.dumps(m, separators=(",", ":")))' | git -C "$SRC" hash-object -w --stdin) || return 1
@@ -73,7 +101,10 @@ bad = hold & set(ids)
 if bad or not ids: sys.exit("version still has " + str(bad) if bad else "version has no layers")' || { echo "$B: the $B version of $P failed its check"; return 1; }
   done
   [ "$(git -C "$L" show origin/site:status.json)" = "$(git -C "$SRC" show origin/site:status.json)" ] || { echo "$B: status.json differs"; return 1; }
-  if git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)(_t[0-9]+)?-"; then echo "$B: held files still present"; return 1; fi
+  if [ -n "$RE" ] && git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)(_t[0-9]+)?-"; then echo "$B: held files still present"; return 1; fi
+  if [ -n "$SW" ]; then   # the swap: the test version has the old names with the new files' content, and no new names
+    for F in $NEWF; do [ "$(git -C "$L" rev-parse "origin/site:$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t#/pack/${SW#*=}_t#")")" = "$(git -C "$SRC" rev-parse "origin/site:$F")" ] || { echo "$B: swap check failed for $F"; return 1; }; done
+  fi
   copy "$B" "$L"
 }
 

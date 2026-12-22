@@ -688,6 +688,19 @@ if __name__ == '__main__':
                 b = get(base + P['file']); open(os.path.join(od, P['file']), 'wb').write(b)
                 if len(b) != P['bytes']: raise SystemExit('fssolc: %s is %d bytes, header says %d' % (P['file'], len(b), P['bytes']))
             print('fssolc: parts', sorted(H['parts']), flush=True)
+            # 22 Dec 2026 (Stuart 12:04 card "Solent rebuild": the corrected Solent model, friction x0.6, on the TEST app; TOOLS 12:27 (b): same ids
+            # fssol_t1..t3 on test, old ones stay on live): the rebuild from the release solent-tide-next as well, into fssolc/next. pack_live.py makes
+            # it layers fssolx_t1..t3; race_copy.sh gives them to the test copy under the names fssol_t1..t3 and holds them from live. Not fatal.
+            nb = os.environ.get('FS_FSSOLX_URL', 'https://github.com/stuartgreenfield/firstshift-race-forecasts/releases/download/solent-tide-next/')
+            if nb:
+                try:
+                    nd = os.path.join(od, 'next'); os.makedirs(nd, exist_ok=True); HN = json.loads(get(nb + 'fssolc.json'))
+                    for P in HN['parts'].values():
+                        b = get(nb + P['file']); open(os.path.join(nd, P['file']), 'wb').write(b)
+                        if len(b) != P['bytes']: raise ValueError('%s is %d bytes, header says %d' % (P['file'], len(b), P['bytes']))
+                    open(os.path.join(nd, 'fssolc.json'), 'w').write(json.dumps(HN)); print('fssolc next: parts', sorted(HN['parts']), flush=True)
+                except Exception as e:
+                    import shutil; shutil.rmtree(os.path.join(od, 'next'), ignore_errors=True); print('fssolc next: left out:', e, flush=True)
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)

@@ -131,45 +131,48 @@ if _shom and _zs is not None and 'hw_t' in _zs:
 # the cos and sin parts of 17 constituents for u and v (int16 mm/s); 'consts' gives each constituent's speed and, for 62 days from 2 days
 # before this pack, its angle at 00:00 UTC and nodal factor, so an app works the stream out for any moment in those days:
 # u = mean + sum f (a cos(th0 + speed h) + b sin(th0 + speed h)). Held from any Race app whose code does not name 'fssol' (race_copy.sh).
-_fd = os.path.join(D, 'fssolc')
-if os.path.exists(os.path.join(_fd, 'fssolc.json')):
-    _H = json.load(open(os.path.join(_fd, 'fssolc.json'))); _i0 = max(0, int((T0 - _H['d0']) // 86400) - 2); _i1 = min(len(_H['th0']), _i0 + 62)
-    _d0 = _H['d0'] + _i0 * 86400; _NC = len(_H['constituents'])
-    _cons = dict(c=_H['constituents'], d0=int(_d0), th0=_H['th0'][_i0:_i1], f=_H['f'][_i0:_i1], planes=_H['planes'])
-    _span = [(_d0 - T0) / 3600.0, (_H['d0'] + _i1 * 86400 - T0) / 3600.0]
-    _B = static['box']
-    _INSHORE = os.path.basename(os.path.normpath(ST)) in ('solent-area',)   # the inshore pack keeps every harbour and river
-    # inner waters left out of offshore packs (lat_min, lat_max, lon_min, lon_max): Southampton Water above Calshot; Portsmouth, Langstone and
-    # Chichester harbours; Poole Harbour inside the entrance
-    _INNER = [(50.825, 51.0, -1.47, -1.28), (50.795, 51.0, -1.13, -0.78), (50.687, 51.0, -2.10, -1.945)]
-    def _fs_cut(b, P, npl):
-        D = np.frombuffer(b, '<i2').reshape(npl, P['plane']); rows = []; cols = []; off = 0
-        for y, r in enumerate(P['rows']):
-            if not r: rows.append(None); continue
-            la = P['lat0'] + y * P['dlat']; xs = np.arange(r[0], r[1] + 1); lo = P['lon0'] + xs * P['dlon']
-            out = np.zeros(len(xs), bool)
-            for a, bb, c, d in _INNER: out |= (la >= a) & (la <= bb) & (lo >= c) & (lo <= d)
-            keep = np.flatnonzero(~out & (D[0, r[2]:r[2] + len(xs)] != -32768))
-            if not len(keep): rows.append(None); continue
-            k0, k1 = int(keep[0]), int(keep[-1]); seg = D[:, r[2] + k0:r[2] + k1 + 1].copy()
-            seg[:, out[k0:k1 + 1]] = -32768; cols.append(seg); rows.append([int(r[0] + k0), int(r[0] + k1), off]); off += k1 - k0 + 1
-        return np.ascontiguousarray(np.concatenate(cols, 1)).tobytes(), rows
-    for _n, _pn in enumerate(['west', 'central', 'east'], 1):
-        _F, _L = _H['parts'].get('100-' + _pn), _H['parts'].get('200-' + _pn)
-        if not _F or not _L: continue
-        if _F['lat0'] > _B['n'] or _F['lat0'] + _F['ny'] * _F['dlat'] < _B['s'] or _F['lon0'] > _B['e'] or _F['lon0'] + _F['nx'] * _F['dlon'] < _B['w']: continue
-        _id = f'fssol_t{_n}'; _v = {}
-        for _c, _P in (('full', _F), ('lite', _L)):
-            _b = open(os.path.join(_fd, _P['file']), 'rb').read(); _rows = _P['rows']
-            if not _INSHORE:   # 19 Dec 2026 (Stuart 23:53 "Yes"): offshore packs leave out the inner waters no race route goes near
-                _b, _rows = _fs_cut(_b, _P, 2 + 4 * _NC)
-            open(f'{OUT}/{_id}-{_c}.wasm', 'wb').write(_b)
-            _v[_c] = dict(file=f'{_id}-{_c}.wasm', bytes=len(_b), gz=len(gzip.compress(_b, 6)), lat0=_P['lat0'], dlat=_P['dlat'], ny=_P['ny'], lon0=_P['lon0'], dlon=_P['dlon'], nx=_P['nx'],
-                          rows=_rows, plane=sum(r[1] - r[0] + 1 for r in _rows if r), nplanes=2 + 4 * _NC, scale=0.001, res_km=_P['res_m'] / 1000.0, hours=_span)
-        layers.append(dict(id=_id, kind='tide', name='FirstShift coastal', part=_pn, version=int(_H['run'][0]),   # version: the fit's run start; a new number = new files to download (19 Dec 2026)
-                           note='FirstShift Solent tide model, tide only, %s part; tide constants: any moment in the next 2 months, 100 m (lite 200 m)' % _pn,
-                           consts=_cons, **_v))
-        print('fssol constants', _id, _pn, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
+# 22 Dec 2026: two sets, the published Solent model (fssol_t*) and its rebuild for the test app (fssolx_t*, from fssolc/next; race_copy.sh)
+import zlib
+for _fd, _pref, _what in ((os.path.join(D, 'fssolc'), 'fssol', 'FirstShift Solent tide model'), (os.path.join(D, 'fssolc', 'next'), 'fssolx', 'FirstShift Solent tide model (rebuild under test)')):
+  if os.path.exists(os.path.join(_fd, 'fssolc.json')):
+      _H = json.load(open(os.path.join(_fd, 'fssolc.json'))); _i0 = max(0, int((T0 - _H['d0']) // 86400) - 2); _i1 = min(len(_H['th0']), _i0 + 62)
+      _d0 = _H['d0'] + _i0 * 86400; _NC = len(_H['constituents'])
+      _cons = dict(c=_H['constituents'], d0=int(_d0), th0=_H['th0'][_i0:_i1], f=_H['f'][_i0:_i1], planes=_H['planes'])
+      _span = [(_d0 - T0) / 3600.0, (_H['d0'] + _i1 * 86400 - T0) / 3600.0]
+      _B = static['box']
+      _INSHORE = os.path.basename(os.path.normpath(ST)) in ('solent-area',)   # the inshore pack keeps every harbour and river
+      # inner waters left out of offshore packs (lat_min, lat_max, lon_min, lon_max): Southampton Water above Calshot; Portsmouth, Langstone and
+      # Chichester harbours; Poole Harbour inside the entrance
+      _INNER = [(50.825, 51.0, -1.47, -1.28), (50.795, 51.0, -1.13, -0.78), (50.687, 51.0, -2.10, -1.945)]
+      def _fs_cut(b, P, npl):
+          D = np.frombuffer(b, '<i2').reshape(npl, P['plane']); rows = []; cols = []; off = 0
+          for y, r in enumerate(P['rows']):
+              if not r: rows.append(None); continue
+              la = P['lat0'] + y * P['dlat']; xs = np.arange(r[0], r[1] + 1); lo = P['lon0'] + xs * P['dlon']
+              out = np.zeros(len(xs), bool)
+              for a, bb, c, d in _INNER: out |= (la >= a) & (la <= bb) & (lo >= c) & (lo <= d)
+              keep = np.flatnonzero(~out & (D[0, r[2]:r[2] + len(xs)] != -32768))
+              if not len(keep): rows.append(None); continue
+              k0, k1 = int(keep[0]), int(keep[-1]); seg = D[:, r[2] + k0:r[2] + k1 + 1].copy()
+              seg[:, out[k0:k1 + 1]] = -32768; cols.append(seg); rows.append([int(r[0] + k0), int(r[0] + k1), off]); off += k1 - k0 + 1
+          return np.ascontiguousarray(np.concatenate(cols, 1)).tobytes(), rows
+      for _n, _pn in enumerate(['west', 'central', 'east'], 1):
+          _F, _L = _H['parts'].get('100-' + _pn), _H['parts'].get('200-' + _pn)
+          if not _F or not _L: continue
+          if _F['lat0'] > _B['n'] or _F['lat0'] + _F['ny'] * _F['dlat'] < _B['s'] or _F['lon0'] > _B['e'] or _F['lon0'] + _F['nx'] * _F['dlon'] < _B['w']: continue
+          _id = f'{_pref}_t{_n}'; _v = {}
+          for _c, _P in (('full', _F), ('lite', _L)):
+              _b = open(os.path.join(_fd, _P['file']), 'rb').read(); _rows = _P['rows']
+              if not _INSHORE:   # 19 Dec 2026 (Stuart 23:53 "Yes"): offshore packs leave out the inner waters no race route goes near
+                  _b, _rows = _fs_cut(_b, _P, 2 + 4 * _NC)
+              open(f'{OUT}/{_id}-{_c}.wasm', 'wb').write(_b)
+              _v[_c] = dict(file=f'{_id}-{_c}.wasm', bytes=len(_b), gz=len(gzip.compress(_b, 6)), lat0=_P['lat0'], dlat=_P['dlat'], ny=_P['ny'], lon0=_P['lon0'], dlon=_P['dlon'], nx=_P['nx'],
+                            rows=_rows, plane=sum(r[1] - r[0] + 1 for r in _rows if r), nplanes=2 + 4 * _NC, scale=0.001, res_km=_P['res_m'] / 1000.0, hours=_span)
+          layers.append(dict(id=_id, kind='tide', name='FirstShift coastal', part=_pn, version=int(_H['run'][0]) + (0 if _pref == 'fssol' else 1 + zlib.crc32(json.dumps(_H['parts'], sort_keys=True).encode()) % 100000),   # 22 Dec 2026: the rebuild has the same run dates, so its own number, else a test app that has the old files keeps them
+                             # version: the fit's run start; a new number = new files to download (19 Dec 2026)
+                             note=_what + ', tide only, %s part; tide constants: any moment in the next 2 months, 100 m (lite 200 m)' % _pn,
+                             consts=_cons, **_v))
+          print(_pref, 'constants', _id, _pn, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
 
 # 19 Dec 2026 (Stuart 09:49 "Yes go", HW1, high water at the boat): sea level with the tide, a layer of its own kind 'level', one field h in
 # metres (scale 0.001) above the geoid, about mean sea level, NOT above chart datum. Hourly, same grid and window as the tidal streams.
