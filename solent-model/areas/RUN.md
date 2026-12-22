@@ -43,3 +43,6 @@ area: alderney-f10
 
 - 22 Dec 2026 17:57: north-sea-harwich-f10 (friction x1.0)
 area: north-sea-harwich-f10
+
+- 22 Dec 2026 20:08: lyme-bay (Stuart 20:0x: box as drawn, friction x0.8)
+area: lyme-bay
