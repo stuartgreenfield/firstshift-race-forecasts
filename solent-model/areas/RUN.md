@@ -31,3 +31,6 @@ area: north-sea-harwich
 area: north-sea-smiths-knoll
 - 22 Dec 2026 12:36: Scheveningen (all edges open, smoothed edge depths)
 area: north-sea-scheveningen
+
+- 22 Dec 2026 14:35: alderney-f08 (friction x0.8)
+area: alderney-f08
