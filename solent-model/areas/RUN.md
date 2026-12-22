@@ -14,3 +14,4 @@ area: fastnet
 - 21 Dec 2026 21:30: Fastnet box widened to [51.28, 51.62, -9.9, -9.4] (inshore diamonds were at the north edge)
 area: fastnet
 area: start-point
+area: poole-portland
