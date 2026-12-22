@@ -37,3 +37,6 @@ area: alderney-f08
 
 - 22 Dec 2026 15:26: poole-portland-f08 (friction x0.8)
 area: poole-portland-f08
+
+- 22 Dec 2026 16:45: alderney-f10 (friction x1.0)
+area: alderney-f10
