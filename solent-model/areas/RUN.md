@@ -34,3 +34,6 @@ area: north-sea-scheveningen
 
 - 22 Dec 2026 14:35: alderney-f08 (friction x0.8)
 area: alderney-f08
+
+- 22 Dec 2026 15:26: poole-portland-f08 (friction x0.8)
+area: poole-portland-f08
