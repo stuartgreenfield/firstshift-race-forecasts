@@ -211,7 +211,7 @@ def _co_splits(P, k):   # k-1 cut longitudes with about equal cells either side
     for r in P['rows']:
         if r: n[r[0]:r[1] + 1] += 1
     c = np.cumsum(n); return [P['lon0'] + (int(np.searchsorted(c, c[-1] * j / k)) + 0.5) * P['dlon'] for j in range(1, k)]
-for _num, _pre, _pn, _area, _names in _co.LAYERS:
+for _num, _pre, _pn, _area, _names in (_co.LAYERS if _co.ON else []):
     _cd = os.path.join(D, 'fssolc', 'coastal', _pre); _M = _co.MODELS[_pre]
     if not os.path.exists(os.path.join(_cd, _pre + 'c.json')) or not _co.overlaps(_M['box'], static['box']): continue
     _H = json.load(open(os.path.join(_cd, _pre + 'c.json'))); _F0, _L0 = _H['parts'].get('100-' + _pn), _H['parts'].get('200-' + _pn)

@@ -685,7 +685,7 @@ if __name__ == '__main__':
             # release coastal-tide-next into fssolc/coastal/<prefix>; pack_live.py makes them fssol_t4 and up (TEST only, race_copy.sh). Not fatal.
             import coastal as _co
             _got = []
-            for _pre, _M in _co.MODELS.items():
+            for _pre, _M in (_co.MODELS.items() if _co.ON else []):
                 if not _co.overlaps(_M['box'], BOX): continue
                 try:
                     _cb = os.environ.get('FS_COAST_URL', _co.URL); _cd = os.path.join(od, 'coastal', _pre); os.makedirs(_cd, exist_ok=True)
