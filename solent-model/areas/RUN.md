@@ -52,3 +52,6 @@ area: lizard-wide
 
 - 23 Dec 2026 20:58: alderney-wide (Stuart: widen north and west, x1.0)
 area: alderney-wide
+
+- 23 Dec 2026 22:45: lizard-wide-f04 (Stuart: lower friction test, x0.4)
+area: lizard-wide-f04
