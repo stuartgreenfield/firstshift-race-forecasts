@@ -1,0 +1,34 @@
+# 23 Dec 2026 (Stuart 07:13 "Write prompt to get all these integrated into the test app"; TOOLS 07:35): the FirstShift coastal tide models outside
+# the Solent, as app layers fssol_t4 and up. Models are built by coastal-consts.yml (solent-model/areas/*.json) onto the release coastal-tide-next.
+# Friction choices: Stuart 22 Dec 22:4x (Portland x0.8, Harwich x1.0), Lyme Bay x0.8 (20:05), Start Point and Scheveningen as built (x0.6).
+# Cloudflare Pages refuses any file over 25 MiB, so a part whose 100 m file is bigger is cut by longitude into k pieces (TOOLS 07:35).
+# race_copy.sh gives fssol_t4 and up to the TEST copy only until Stuart says otherwise.
+
+URL = 'https://github.com/stuartgreenfield/firstshift-race-forecasts/releases/download/coastal-tide-next/'
+MAXB = 23_500_000      # under Cloudflare's 25 MiB with room
+BAND_KM = 3.0          # edge band of every model box (sponge and edge tides): least accurate, left out of "inner"
+
+# prefix: model box (s, n, w, e) and its open edges, as in solent-model/areas/<area>.json
+MODELS = {
+    'fsc_sp':   dict(box=(50.12, 50.36, -3.85, -3.45), open='wsen'),
+    'fsc_lb':   dict(box=(50.20, 50.75, -3.60, -2.55), open='wse'),
+    'fsc_pp8':  dict(box=(50.45, 50.76, -2.62, -1.95), open='wse'),
+    'fsc_hw10': dict(box=(51.75, 52.10, 1.15, 1.90), open='wsen'),
+    'fsc_sv':   dict(box=(51.95, 52.25, 3.85, 4.35), open='wsen'),
+}
+
+# layer number, model, part in the model's header (without the 100-/200- prefix), area, part names after cutting into len(names) pieces
+LAYERS = [
+    (4, 'fsc_sp', 'start', 'Start Point', ['Start Point']),
+    (5, 'fsc_lb', 'west', 'Lyme Bay', ['West', 'West-centre']),
+    (7, 'fsc_lb', 'east', 'Lyme Bay', ['East-centre', 'East']),
+    (9, 'fsc_pp8', 'portland', 'Poole to Portland', ['Portland']),
+    (10, 'fsc_pp8', 'purbeck', 'Poole to Portland', ['Purbeck']),
+    (11, 'fsc_hw10', 'harwich', 'North Sea Race', ['Harwich west', 'Harwich east']),
+    (13, 'fsc_sv', 'scheveningen', 'North Sea Race', ['Scheveningen']),
+]
+
+
+def overlaps(box, B):
+    s, n, w, e = box
+    return not (B['n'] < s or B['s'] > n or B['e'] < w or B['w'] > e)

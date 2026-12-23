@@ -19,12 +19,18 @@ HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol fssolx}   # fssol: FirstShift Solent tid
 # the rebuild is published as fssolx_t1..t3, which no app names, so it is held from every copy; SWAP_TEST gives it to the TEST copy only, in
 # place of fssol_t1..t3 and under their names (files and pack.json ids). Live keeps the old fssol. SWAP_TEST= (empty) turns the swap off.
 SWAP=${SWAP_TEST-fssolx=fssol}
+# 23 Dec 2026 (Stuart 07:13 coastal areas into the TEST app; TOOLS 07:35): the coastal models outside the Solent are fssol_t4 and up. Live
+# names "fssol", so a hold by base id would let them through: LIVE drops these exact ids (files and pack.json layers). XHOLD_LIVE= turns it off.
+XH=${XHOLD_LIVE-fssol_t([4-9]|[1-9][0-9]+)}
+MAXB=26214400   # Cloudflare Pages refuses any file over 25 MiB, and one such file stops the whole site publishing (TOOLS 07:35)
 git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
 [ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
 git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
 git -C race fetch -q origin +refs/heads/test:refs/remotes/origin/test || true
 
 copy() {   # $1 branch, $2 source checkout
+  local BIG; BIG=$(git -C "$2" ls-tree -r -l origin/site | awk -v m=$MAXB '$4 > m {print $5" ("$4" bytes)"}')
+  if [ -n "$BIG" ]; then echo "$1: REFUSED, files over 25 MiB in the source: $BIG"; return 1; fi
   if [ "$RACE_COPY_DRY" = 1 ]; then echo "$1: DRY, would copy from $2 ($(git -C "$2" rev-parse --short origin/site))"; return 0; fi
   RACE_ONLY="$1" bash race/tools/race_refresh.sh "$2"
 }
@@ -43,6 +49,9 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
     RE=$(echo "$OUT" | sed 's/ /|/g')
     FILES=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($RE)(_t[0-9]+)?-[^/]+$")   # a model may come in tiles, <id>_t<n> (fssol, 19 Dec 2026)
   fi
+  local XHB="" XF=""
+  if [ "$B" = live ] && [ -n "$XH" ]; then XF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($XH)-[^/]+$" || true)
+    if [ -n "$XF" ]; then XHB=$XH; echo "$B: exact ids $XH left out of the $B copy ($(echo "$XF" | wc -l) files)"; FILES=$(printf '%s\n%s\n' "$FILES" "$XF" | grep . || true); fi; fi
   local SW="" NEWF="" F
   if [ "$B" = test ] && [ -n "$SWAP" ]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
   if [ -z "$FILES" ] && [ -z "$SW" ]; then copy "$B" "$SRC"; return $?; fi
@@ -64,9 +73,13 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   fi
   [ -z "$FILES" ] || echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
   for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
-    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" python3 -c '
+    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" XH="$XHB" python3 -c '
 import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
+if os.environ.get("XH"):   # exact ids held from this copy (23 Dec 2026)
+    xh = re.compile("(" + os.environ["XH"] + ")$")
+    m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and xh.match(str(l.get("id"))))]
+    for k in [k for k in (m.get("runs") or {}) if xh.match(k)]: m["runs"].pop(k)
 if os.environ.get("SW"):   # the swap (22 Dec 2026): new layers renamed to the old ids, old layers dropped, only in packs that have the new ones
     n, o = os.environ["SW"].split("=")
     base = lambda l: re.sub(r"_t[0-9]+$", "", str(l.get("id"))) if isinstance(l, dict) else None
@@ -102,6 +115,13 @@ if bad or not ids: sys.exit("version still has " + str(bad) if bad else "version
   done
   [ "$(git -C "$L" show origin/site:status.json)" = "$(git -C "$SRC" show origin/site:status.json)" ] || { echo "$B: status.json differs"; return 1; }
   if [ -n "$RE" ] && git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($RE)(_t[0-9]+)?-"; then echo "$B: held files still present"; return 1; fi
+  if [ -n "$XHB" ] && git -C "$L" ls-tree -r --name-only origin/site | grep -qE "^[^/]+/pack/($XHB)-"; then echo "$B: exact-id held files still present"; return 1; fi
+  if [ -n "$XHB" ]; then for P in $(git -C "$L" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
+    git -C "$L" show "origin/site:$P" | XH="$XHB" python3 -c '
+import json, os, re, sys
+xh = re.compile("(" + os.environ["XH"] + ")$"); m = json.load(sys.stdin)
+if any(xh.match(str(l.get("id"))) for l in m["layers"] if isinstance(l, dict)): sys.exit("still has an exact-id held layer")' || { echo "$B: $P still has an exact-id held layer"; return 1; }
+  done; fi
   if [ -n "$SW" ]; then   # the swap: the test version has the old names with the new files' content, and no new names
     for F in $NEWF; do [ "$(git -C "$L" rev-parse "origin/site:$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t#/pack/${SW#*=}_t#")")" = "$(git -C "$SRC" rev-parse "origin/site:$F")" ] || { echo "$B: swap check failed for $F"; return 1; }; done
   fi

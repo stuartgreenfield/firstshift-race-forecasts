@@ -174,6 +174,75 @@ for _fd, _pref, _what in ((os.path.join(D, 'fssolc'), 'fssol', 'FirstShift Solen
                              consts=_cons, **_v))
           print(_pref, 'constants', _id, _pn, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
 
+# 23 Dec 2026 (Stuart 07:13; TOOLS 07:35): the coastal models outside the Solent as fssol_t4 and up (scripts/coastal.py), each with "area",
+# "part" and "inner" [w, s, e, n] (the model box less its edge band on open edges, cut to the part). A part whose 100 m file would be over
+# coastal.MAXB is cut by longitude into pieces of about equal size, 100 m and 200 m at the same longitude. race_copy.sh: TEST only.
+import coastal as _co, math as _m
+_INSHORE = os.path.basename(os.path.normpath(ST)) in ('solent-area',)   # as for the Solent parts
+if '_fs_cut' not in globals():   # an area pack without the Solent model: the same cut of the inner waters as the Solent parts use
+    _INNER = [(50.825, 51.0, -1.47, -1.28), (50.795, 51.0, -1.13, -0.78), (50.687, 51.0, -2.10, -1.945)]
+    def _fs_cut(b, P, npl):
+        D = np.frombuffer(b, '<i2').reshape(npl, P['plane']); rows = []; cols = []; off = 0
+        for y, r in enumerate(P['rows']):
+            if not r: rows.append(None); continue
+            la = P['lat0'] + y * P['dlat']; xs = np.arange(r[0], r[1] + 1); lo = P['lon0'] + xs * P['dlon']
+            out = np.zeros(len(xs), bool)
+            for a, bb, c, d in _INNER: out |= (la >= a) & (la <= bb) & (lo >= c) & (lo <= d)
+            keep = np.flatnonzero(~out & (D[0, r[2]:r[2] + len(xs)] != -32768))
+            if not len(keep): rows.append(None); continue
+            k0, k1 = int(keep[0]), int(keep[-1]); seg = D[:, r[2] + k0:r[2] + k1 + 1].copy()
+            seg[:, out[k0:k1 + 1]] = -32768; cols.append(seg); rows.append([int(r[0] + k0), int(r[0] + k1), off]); off += k1 - k0 + 1
+        return np.ascontiguousarray(np.concatenate(cols, 1)).tobytes(), rows
+def _co_lon(P, a, b):   # the part's cells between longitudes a and b, in the same rows form, with its own lon0 and nx
+    x0 = max(0, int(_m.floor((a - P['lon0']) / P['dlon'] + 1e-9))); x1 = min(P['nx'] - 1, int(_m.ceil((b - P['lon0']) / P['dlon'] - 1e-9)) - 1)
+    return x0, x1
+def _co_cut(b, P, npl, x0, x1):
+    D = np.frombuffer(b, '<i2').reshape(npl, P['plane']); rows = []; cols = []; off = 0
+    for r in P['rows']:
+        if not r: rows.append(None); continue
+        a, c = max(r[0], x0), min(r[1], x1)
+        if a > c: rows.append(None); continue
+        cols.append(D[:, r[2] + a - r[0]:r[2] + c - r[0] + 1]); rows.append([a - x0, c - x0, off]); off += c - a + 1
+    Q = dict(P, rows=rows, plane=off, lon0=P['lon0'] + x0 * P['dlon'], nx=x1 - x0 + 1)
+    return (np.ascontiguousarray(np.concatenate(cols, 1)).tobytes() if cols else b''), Q
+def _co_splits(P, k):   # k-1 cut longitudes with about equal cells either side
+    if k <= 1: return []
+    n = np.zeros(P['nx'])
+    for r in P['rows']:
+        if r: n[r[0]:r[1] + 1] += 1
+    c = np.cumsum(n); return [P['lon0'] + (int(np.searchsorted(c, c[-1] * j / k)) + 0.5) * P['dlon'] for j in range(1, k)]
+for _num, _pre, _pn, _area, _names in _co.LAYERS:
+    _cd = os.path.join(D, 'fssolc', 'coastal', _pre); _M = _co.MODELS[_pre]
+    if not os.path.exists(os.path.join(_cd, _pre + 'c.json')) or not _co.overlaps(_M['box'], static['box']): continue
+    _H = json.load(open(os.path.join(_cd, _pre + 'c.json'))); _F0, _L0 = _H['parts'].get('100-' + _pn), _H['parts'].get('200-' + _pn)
+    if not _F0 or not _L0: print('coastal', _pre, _pn, 'not in the header'); continue
+    _i0 = max(0, int((T0 - _H['d0']) // 86400) - 2); _i1 = min(len(_H['th0']), _i0 + 62); _d0 = _H['d0'] + _i0 * 86400; _NC = len(_H['constituents'])
+    _cons = dict(c=_H['constituents'], d0=int(_d0), th0=_H['th0'][_i0:_i1], f=_H['f'][_i0:_i1], planes=_H['planes'])
+    _span = [(_d0 - T0) / 3600.0, (_H['d0'] + _i1 * 86400 - T0) / 3600.0]; _B = static['box']; _npl = 2 + 4 * _NC
+    _bF = open(os.path.join(_cd, _F0['file']), 'rb').read(); _bL = open(os.path.join(_cd, _L0['file']), 'rb').read()
+    _cuts = [_F0['lon0']] + _co_splits(_F0, len(_names)) + [_F0['lon0'] + _F0['nx'] * _F0['dlon']]
+    s_, n_, w_, e_ = _M['box']; _bd = _co.BAND_KM / 111.2; _bo = _co.BAND_KM / (111.2 * _m.cos(_m.radians((s_ + n_) / 2)))
+    _box_in = [w_ + (_bo if 'w' in _M['open'] else 0), s_ + (_bd if 's' in _M['open'] else 0), e_ - (_bo if 'e' in _M['open'] else 0), n_ - (_bd if 'n' in _M['open'] else 0)]
+    _ver = int(_H['run'][0]) + 1 + zlib.crc32(json.dumps(_H['parts'], sort_keys=True).encode()) % 100000
+    for _j, _nm in enumerate(_names):
+        _a, _b2 = _cuts[_j], _cuts[_j + 1]
+        if not _co.overlaps((_F0['lat0'], _F0['lat0'] + _F0['ny'] * _F0['dlat'], _a, _b2), _B): continue
+        _id = f'fssol_t{_num + _j}'; _v = {}; _ok = True
+        for _c, _P, _b in (('full', _F0, _bF), ('lite', _L0, _bL)):
+            _x0, _x1 = _co_lon(_P, _a, _b2); _bb, _Q = _co_cut(_b, _P, _npl, _x0, _x1)
+            if not _INSHORE: _bb, _rr = _fs_cut(_bb, _Q, _npl); _Q = dict(_Q, rows=_rr)
+            if len(_bb) > _co.MAXB: print('coastal', _id, _c, len(_bb), 'bytes: over', _co.MAXB, '- left out'); _ok = False; break
+            if not _bb: _ok = False; break
+            open(f'{OUT}/{_id}-{_c}.wasm', 'wb').write(_bb)
+            _v[_c] = dict(file=f'{_id}-{_c}.wasm', bytes=len(_bb), gz=len(gzip.compress(_bb, 6)), lat0=_Q['lat0'], dlat=_Q['dlat'], ny=_Q['ny'], lon0=_Q['lon0'], dlon=_Q['dlon'], nx=_Q['nx'],
+                          rows=_Q['rows'], plane=sum(r[1] - r[0] + 1 for r in _Q['rows'] if r), nplanes=_npl, scale=0.001, res_km=_P['res_m'] / 1000.0, hours=_span)
+        if not _ok: continue
+        _inner = [round(max(_box_in[0], _a), 5), round(_box_in[1], 5), round(min(_box_in[2], _b2), 5), round(_box_in[3], 5)]
+        layers.append(dict(id=_id, kind='tide', name='FirstShift coastal', area=_area, part=_nm, inner=_inner, version=_ver,
+                           note='FirstShift coastal tide model, %s, %s part; tide only; tide constants: any moment in the next 2 months, 100 m (lite 200 m)' % (_area, _nm),
+                           consts=_cons, **_v))
+        print('coastal', _id, _area, _nm, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
+
 # 19 Dec 2026 (Stuart 09:49 "Yes go", HW1, high water at the boat): sea level with the tide, a layer of its own kind 'level', one field h in
 # metres (scale 0.001) above the geoid, about mean sea level, NOT above chart datum. Hourly, same grid and window as the tidal streams.
 # An app whose code does not know the layer never receives it (tools/race_copy.sh holds it out of any Race branch whose pages do not name it).

@@ -680,8 +680,26 @@ if __name__ == '__main__':
         elif s == 'fssolc':   # 19 Dec 2026 (Stuart 16:39 "build it ... then pass to tools"): FirstShift Solent tide constants, 100 m and 200 m,
             # made by the solent consts job (solent-model/fitconst.py) and kept on the release solent-tide; copied as they are, pack_live.py adds them
             SB = dict(s=50.50, n=50.95, w=-2.00, e=-0.75)
-            if BOX['n'] < SB['s'] or BOX['s'] > SB['n'] or BOX['e'] < SB['w'] or BOX['w'] > SB['e']: raise SystemExit('fssolc: no overlap with this area')
             od = os.path.join(OUT, 'fssolc'); os.makedirs(od, exist_ok=True)
+            # 23 Dec 2026 (Stuart 07:13; TOOLS 07:35): the coastal models outside the Solent (scripts/coastal.py) that overlap this area, from the
+            # release coastal-tide-next into fssolc/coastal/<prefix>; pack_live.py makes them fssol_t4 and up (TEST only, race_copy.sh). Not fatal.
+            import coastal as _co
+            _got = []
+            for _pre, _M in _co.MODELS.items():
+                if not _co.overlaps(_M['box'], BOX): continue
+                try:
+                    _cb = os.environ.get('FS_COAST_URL', _co.URL); _cd = os.path.join(od, 'coastal', _pre); os.makedirs(_cd, exist_ok=True)
+                    _HC = json.loads(get(_cb + _pre + 'c.json'))
+                    for _P in _HC['parts'].values():
+                        _b = get(_cb + _P['file']); open(os.path.join(_cd, _P['file']), 'wb').write(_b)
+                        if len(_b) != _P['bytes']: raise ValueError('%s is %d bytes, header says %d' % (_P['file'], len(_b), _P['bytes']))
+                    open(os.path.join(_cd, _pre + 'c.json'), 'w').write(json.dumps(_HC)); _got.append(_pre)
+                except Exception as e:
+                    import shutil; shutil.rmtree(os.path.join(od, 'coastal', _pre), ignore_errors=True); print('fssolc coastal %s: left out:' % _pre, e, flush=True)
+            if _got: print('fssolc coastal:', _got, flush=True)
+            if BOX['n'] < SB['s'] or BOX['s'] > SB['n'] or BOX['e'] < SB['w'] or BOX['w'] > SB['e']:
+                if not _got: raise SystemExit('fssolc: no overlap with this area')
+                print('fssolc: Solent not in this area; coastal models only', flush=True); continue
             base = os.environ.get('FS_FSSOL_URL', 'https://github.com/stuartgreenfield/firstshift-race-forecasts/releases/download/solent-tide/')
             H = json.loads(get(base + 'fssolc.json')); open(os.path.join(od, 'fssolc.json'), 'w').write(json.dumps(H))
             for P in H['parts'].values():
