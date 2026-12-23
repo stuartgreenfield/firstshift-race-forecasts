@@ -46,3 +46,6 @@ area: north-sea-harwich-f10
 
 - 22 Dec 2026 20:08: lyme-bay (Stuart 20:0x: box as drawn, friction x0.8)
 area: lyme-bay
+
+- 23 Dec 2026 20:50: lizard-wide (Stuart: widen south and rebuild)
+area: lizard-wide

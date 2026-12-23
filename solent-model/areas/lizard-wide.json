@@ -1,0 +1,52 @@
+{
+ "name": "Lizard Point",
+ "prefix": "fsc_lzw",
+ "box": [
+  49.75,
+  50.08,
+  -5.4,
+  -5.0
+ ],
+ "open": "wsen",
+ "data": "data/lizard",
+ "bathy": "data/lizard/bathy.tif",
+ "z0": "data/lizard/z0pts.npy",
+ "harm": "data/lizard/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.015,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "lizard": [
+   -9,
+   9
+  ]
+ },
+ "ports": {
+  "Lizard Point": [
+   49.957,
+   -5.205
+  ],
+  "Coverack": [
+   50.023,
+   -5.096
+  ],
+  "Manacles": [
+   50.048,
+   -5.035
+  ],
+  "Mullion": [
+   50.015,
+   -5.258
+  ]
+ },
+ "note": "Stuart 21 Dec 2026: boxes 'these are good go'; parts as drawn. Friction map x0.6 (Stuart 21 Dec 14:4x: 'Yes, use x0.6'). 23 Dec 2026 20:4x Stuart 'Yes, widen and rebuild': box widened south to 49.75N so chart diamond A (49 52.2N 5 11.0W) is well inside the edge band. Test only."
+}
