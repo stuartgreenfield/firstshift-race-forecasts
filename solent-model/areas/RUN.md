@@ -49,3 +49,6 @@ area: lyme-bay
 
 - 23 Dec 2026 20:50: lizard-wide (Stuart: widen south and rebuild)
 area: lizard-wide
+
+- 23 Dec 2026 20:58: alderney-wide (Stuart: widen north and west, x1.0)
+area: alderney-wide

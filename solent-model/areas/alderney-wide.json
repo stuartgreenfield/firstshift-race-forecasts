@@ -1,0 +1,56 @@
+{
+ "name": "Alderney Race and Cherbourg",
+ "prefix": "fsc_alw",
+ "box": [
+  49.55,
+  49.95,
+  -3.0,
+  -1.45
+ ],
+ "open": "wsen",
+ "data": "data/alderney",
+ "bathy": "data/alderney/bathy.tif",
+ "z0": "data/alderney/z0pts.npy",
+ "harm": "data/alderney/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "alderney": [
+   -9,
+   -1.85
+  ],
+  "cherbourg": [
+   -1.85,
+   9
+  ]
+ },
+ "ports": {
+  "Braye": [
+   49.725,
+   -2.197
+  ],
+  "Casquets": [
+   49.718,
+   -2.377
+  ],
+  "Goury": [
+   49.714,
+   -1.947
+  ],
+  "Cherbourg": [
+   49.65,
+   -1.62
+  ]
+ },
+ "note": "Stuart 22 Dec 2026 08:2x: 'Yes, test x0.8 and x1.0' after his western Channel atlas pages showed Alderney Race 45-80% and Portland 25-45% too strong at x0.6. Same inputs; test only. 23 Dec 2026 20:5x Stuart 'Yes, widen and test': box widened north and west (to 49.95N, 3.00W) so the Casquets (chart diamond N 49 45.9N 2 25.0W) are well clear of the edges. Friction x1.0 as chosen. Test only."
+}
