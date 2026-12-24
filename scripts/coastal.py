@@ -6,7 +6,7 @@
 
 # Stuart 23 Dec 11:29 "go" (test only). OFF until TOOLS's test build reads every fssol_t<n>: test 347 reads only 1 to 3, and TOOLS's own test
 # pushes copy the site as it is. Then ON = True (one line), and the next forecast run puts fssol_t4 and up on the test site; live never (race_copy.sh).
-ON = False
+ON = True    # 24 Dec 2026 14:0x: TOOLS 14:00 "TEST 359 IS ON THE TEST SITE"; Stuart 23 Dec 11:29 go, 24 Dec 12:21 "Yes, on test today". Live held (race_copy.sh)
 URL = 'https://github.com/stuartgreenfield/firstshift-race-forecasts/releases/download/coastal-tide-next/'
 MAXB = 23_500_000      # under Cloudflare's 25 MiB with room
 BAND_KM = 3.0          # edge band of every model box (sponge and edge tides): least accurate, left out of "inner"
