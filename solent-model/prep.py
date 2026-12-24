@@ -52,6 +52,11 @@ if MODE in ('harm', 'fes'):   # tide only, any date: edges from constituents (ha
         F = fes.tide(np.array([s.lat[a] for a, b in need]), np.array([s.lon[b] for a, b in need]), t)
         E = np.where(okc[None] & ~np.isnan(F), F + mean[None], E)
         print('edge heights from FES2022 at', int((okc & ~np.isnan(F[0])).sum()), 'cells', flush=True)
+    k_ = float(CFG.get('edge_scale', 1.0))
+    if k_ != 1.0:   # 24 Dec 2026 (Stuart 09:37 "Yes tune", Lizard): the tide fed in at the edges scaled about its own mean, heights and currents
+        # alike, so the stream inside grows in step. Tuned to BODC measured currents (OGL), never to chart data. Heights of this run are scaled too.
+        mE = np.nanmean(E, 0, keepdims=True); E = mE + (E - mE) * k_; U = U * k_; V = V * k_
+        print('edge tide scaled by', k_, flush=True)
     print('edges from constituents (%s), %d steps' % (MODE, len(t)), flush=True)
 else:
     t, E = s.series('zos', need, T0, T1); _, U = c.series('uo', need, T0, T1); _, V = c.series('vo', need, T0, T1)

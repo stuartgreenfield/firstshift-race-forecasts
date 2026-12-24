@@ -55,3 +55,6 @@ area: alderney-wide
 
 - 23 Dec 2026 22:45: lizard-wide-f04 (Stuart: lower friction test, x0.4)
 area: lizard-wide-f04
+
+- 24 Dec 2026 09:4x: lizard-wide-t12 (Stuart 09:37 "Yes tune": wide box x0.6, edge tide x1.12 from BODC measured currents)
+area: lizard-wide-t12
