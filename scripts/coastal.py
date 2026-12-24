@@ -19,6 +19,7 @@ MODELS = {
     'fsc_hw10': dict(box=(51.75, 52.10, 1.15, 1.90), open='wsen'),
     'fsc_sv':   dict(box=(51.95, 52.25, 3.85, 4.35), open='wsen'),
     'fsc_alw':  dict(box=(49.55, 49.95, -3.00, -1.45), open='wsen'),   # 24 Dec 2026 (Stuart 07:3x "Yes, add it"): widened Alderney, x1.0
+    'fsc_lzt':  dict(box=(49.75, 50.08, -5.40, -5.00), open='wsen'),   # 24 Dec 2026 (Stuart 09:37 "Yes tune"): Lizard, wide box x0.6, edge tide x1.12 tuned to BODC
 }
 
 # layer number, model, part in the model's header (without the 100-/200- prefix), area, part names after cutting into len(names) pieces
@@ -32,6 +33,7 @@ LAYERS = [
     (13, 'fsc_sv', 'scheveningen', 'North Sea Race', ['Scheveningen']),
     (14, 'fsc_alw', 'alderney', 'Alderney and Cherbourg', ['Casquets west', 'Casquets', 'Alderney and the Race']),   # 100 m part 58.8 MB: three pieces
     (17, 'fsc_alw', 'cherbourg', 'Alderney and Cherbourg', ['Cherbourg']),
+    (18, 'fsc_lzt', 'lizard', 'Lizard', ['Lizard']),
 ]
 
 
