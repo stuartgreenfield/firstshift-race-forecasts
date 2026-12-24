@@ -73,8 +73,10 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   export GIT_INDEX_FILE="$L.index"
   git -C "$SRC" read-tree origin/site || return 1
   if [ -n "$SW" ]; then   # the swap: in each pack folder that has the new files, the old files out, the new ones under the old names
-    for F in $(echo "$NEWF" | sed -E "s#/pack/${SW%%=*}_t[0-9]+-[^/]+\$##" | sort -u); do
-      git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^$F/pack/${SW#*=}_t[0-9]+-[^/]+$" | git -C "$SRC" update-index --force-remove --stdin || return 1
+    # 24 Dec 2026: only the old parts the new ones replace (fssol_t1..t3 where fssolx_t1..t3 are), never the coastal parts fssol_t4 and up
+    for F in $NEWF; do
+      Q=$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t([0-9]+)-[^/]+\$#/pack/${SW#*=}_t\1-#")
+      git -C "$SRC" ls-tree -r --name-only origin/site | grep -F "$Q" | grep -E "^${Q//./\\.}[^/]+$" | git -C "$SRC" update-index --force-remove --stdin || true
     done
     for F in $NEWF; do
       git -C "$SRC" update-index --add --cacheinfo 100644,"$(git -C "$SRC" rev-parse "origin/site:$F")","$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t([0-9]+)-#/pack/${SW#*=}_t\1$TG-#")" || return 1
@@ -93,9 +95,9 @@ if os.environ.get("SW"):   # the swap (22 Dec 2026): new layers renamed to the o
     n, o = os.environ["SW"].split("=")
     base = lambda l: re.sub(r"_t[0-9]+$", "", str(l.get("id"))) if isinstance(l, dict) else None
     if any(base(l) == n for l in m.get("layers", [])):
-        ls = []
+        ls = []; newn = {o + str(l.get("id"))[len(n):] for l in m["layers"] if base(l) == n}   # 24 Dec 2026: drop only the old ids the new ones replace (not fssol_t4 and up)
         for l in m["layers"]:
-            if base(l) == o: continue
+            if base(l) == o and str(l.get("id")) in newn: continue
             if base(l) == n:
                 l["id"] = o + l["id"][len(n):]
                 for c in ("full", "lite"):
