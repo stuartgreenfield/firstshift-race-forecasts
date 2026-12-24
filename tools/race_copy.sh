@@ -19,6 +19,10 @@ HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol fssolx}   # fssol: FirstShift Solent tid
 # the rebuild is published as fssolx_t1..t3, which no app names, so it is held from every copy; SWAP_TEST gives it to the TEST copy only, in
 # place of fssol_t1..t3 and under their names (files and pack.json ids). Live keeps the old fssol. SWAP_TEST= (empty) turns the swap off.
 SWAP=${SWAP_TEST-fssolx=fssol}
+# 24 Dec 2026 (APPLE AND SITE 12:42; Stuart 12:53 "Ok go as discussed"): the swapped files get a NEW file name (fssol_t1-r2-full.wasm, not
+# fssol_t1-full.wasm), and pack.json names it, so a phone still holding the old Solent file under the old name can never read it with the new
+# pack (old file, new layout: streams of hundreds of knots, silently). The layer ids stay fssol_t1..t3. SWAP_TAG= (empty) gives the old names.
+TAG=${SWAP_TAG-r2}; TG=${TAG:+-$TAG}
 # 23 Dec 2026 (Stuart 07:13 coastal areas into the TEST app; TOOLS 07:35): the coastal models outside the Solent are fssol_t4 and up. Live
 # names "fssol", so a hold by base id would let them through: LIVE drops these exact ids (files and pack.json layers). XHOLD_LIVE= turns it off.
 XH=${XHOLD_LIVE-fssol_t([4-9]|[1-9][0-9]+)}
@@ -71,12 +75,12 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
       git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^$F/pack/${SW#*=}_t[0-9]+-[^/]+$" | git -C "$SRC" update-index --force-remove --stdin || return 1
     done
     for F in $NEWF; do
-      git -C "$SRC" update-index --add --cacheinfo 100644,"$(git -C "$SRC" rev-parse "origin/site:$F")","$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t#/pack/${SW#*=}_t#")" || return 1
+      git -C "$SRC" update-index --add --cacheinfo 100644,"$(git -C "$SRC" rev-parse "origin/site:$F")","$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t([0-9]+)-#/pack/${SW#*=}_t\1$TG-#")" || return 1
     done
   fi
   [ -z "$FILES" ] || echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
   for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
-    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" XH="$XHB" python3 -c '
+    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" TG="$TG" XH="$XHB" python3 -c '
 import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
 if os.environ.get("XH"):   # exact ids held from this copy (23 Dec 2026)
@@ -93,7 +97,7 @@ if os.environ.get("SW"):   # the swap (22 Dec 2026): new layers renamed to the o
             if base(l) == n:
                 l["id"] = o + l["id"][len(n):]
                 for c in ("full", "lite"):
-                    if isinstance(l.get(c), dict) and str(l[c].get("file", "")).startswith(n + "_t"): l[c]["file"] = o + l[c]["file"][len(n):]
+                    if isinstance(l.get(c), dict) and str(l[c].get("file", "")).startswith(n + "_t"): l[c]["file"] = re.sub(r"^" + n + r"_t([0-9]+)-", o + r"_t\g<1>" + os.environ.get("TG", "") + "-", l[c]["file"])
             ls.append(l)
         m["layers"] = ls
 m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and re.sub(r"_t[0-9]+$", "", str(l.get("id"))) in hold)]
@@ -126,7 +130,7 @@ xh = re.compile("(" + os.environ["XH"] + ")$"); m = json.load(sys.stdin)
 if any(xh.match(str(l.get("id"))) for l in m["layers"] if isinstance(l, dict)): sys.exit("still has an exact-id held layer")' || { echo "$B: $P still has an exact-id held layer"; return 1; }
   done; fi
   if [ -n "$SW" ]; then   # the swap: the test version has the old names with the new files' content, and no new names
-    for F in $NEWF; do [ "$(git -C "$L" rev-parse "origin/site:$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t#/pack/${SW#*=}_t#")")" = "$(git -C "$SRC" rev-parse "origin/site:$F")" ] || { echo "$B: swap check failed for $F"; return 1; }; done
+    for F in $NEWF; do [ "$(git -C "$L" rev-parse "origin/site:$(echo "$F" | sed -E "s#/pack/${SW%%=*}_t([0-9]+)-#/pack/${SW#*=}_t\1$TG-#")")" = "$(git -C "$SRC" rev-parse "origin/site:$F")" ] || { echo "$B: swap check failed for $F"; return 1; }; done
   fi
   copy "$B" "$L"
 }
