@@ -18,10 +18,12 @@ HOLD_ALL=${HOLD_ANY-nwsssh ibissh fssol fssolx}   # fssol: FirstShift Solent tid
 # 22 Dec 2026 (Stuart 12:04 card "Solent rebuild" for the test app; TOOLS 12:27 (b) "same ids fssol_t1..t3 on test, old t1..t3 stay on live"):
 # the rebuild is published as fssolx_t1..t3, which no app names, so it is held from every copy; SWAP_TEST gives it to the TEST copy only, in
 # place of fssol_t1..t3 and under their names (files and pack.json ids). Live keeps the old fssol. SWAP_TEST= (empty) turns the swap off.
-SWAP=${SWAP_TEST-fssolx=fssol}
+SWAP=${SWAP_TEST-fssolx=fssol}   # SWAP_BRANCHES (default "test live" from 26 Dec 2026): the copies that get the swap
 # 23 Dec 2026 (Stuart 07:13 coastal areas into the TEST app; TOOLS 07:35): the coastal models outside the Solent are fssol_t4 and up. Live
 # names "fssol", so a hold by base id would let them through: LIVE drops these exact ids (files and pack.json layers). XHOLD_LIVE= turns it off.
-XH=${XHOLD_LIVE-fssol_t([4-9]|[1-9][0-9]+)}
+# 24 Dec 2026 (Stuart 08:27 "Go": the coastal layers and the Solent rebuild go live with the 26 Dec release, once the test checks pass): MERGE
+# THIS BRANCH ONLY AFTER that release is live. Live then takes fssol_t4 and up (no exact-id hold) and the rebuild in place of the old Solent.
+XH=${XHOLD_LIVE-}
 # TEST: nothing held by exact id (XHOLD_TEST may name ids). The coastal layers reach the site only once scripts/coastal.py says ON (23 Dec 2026).
 XT=${XHOLD_TEST-}
 MAXB=26214400   # Cloudflare Pages refuses any file over 25 MiB, and one such file stops the whole site publishing (TOOLS 07:35)
@@ -56,7 +58,7 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   if [ -n "$XX" ]; then XF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($XX)-[^/]+$" || true)
     if [ -n "$XF" ]; then XHB=$XX; echo "$B: exact ids $XX left out of the $B copy ($(echo "$XF" | wc -l) files)"; FILES=$(printf '%s\n%s\n' "$FILES" "$XF" | grep . || true); fi; fi
   local SW="" NEWF="" F
-  if [ "$B" = test ] && [ -n "$SWAP" ]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
+  if [ -n "$SWAP" ] && [[ " ${SWAP_BRANCHES-test live} " == *" $B "* ]]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
   if [ -z "$FILES" ] && [ -z "$SW" ]; then copy "$B" "$SRC"; return $?; fi
   echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | grep -c . ) files)"
   [ -n "$SW" ] && echo "$B: ${SW%%=*} given to the $B copy as ${SW#*=} ($(echo "$NEWF" | wc -l) files)"
