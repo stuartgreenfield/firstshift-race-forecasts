@@ -91,6 +91,17 @@ for race in RACES:
             if want and sh['run'] == want[0] and from_shared(src, b, hrs, data) and good(os.path.join(data, src + '.npz'), min(hrs, 240) - 12 if (src in ('ecmwf', 'ecmet', 'ecwav') and want[0][-2:] in ('06', '18') and hrs > 144) else 30):
                 log[f'{race}:{src}'] = f"{sh['run']} shared ({sh.get('secs', '?')}s once for all areas, cut here in {time.time() - t1:.0f}s)"; recv[src] = dict(run=sh['run'], at=sh['at'], latest=sh['latest'], newest=sh['newest'])
                 print(src, log[f'{race}:{src}'], flush=True); return
+        if src == 'fssolc':   # 24 Dec 2026 (daily check): tide constants, not a forecast run: fetch.py writes fssolc/*.json and .bin, no fssolc.npz, so
+            # good() said "too few hours" and every run was tried (and downloaded) four times. One try; "no overlap" is not a failure.
+            t1 = time.time()
+            try: r = subprocess.run([sys.executable, os.path.join(HERE, 'fetch.py'), src], env=env, capture_output=True, text=True, timeout=min(1500, max(60, T_END - t1)))
+            except subprocess.TimeoutExpired: log[f'{race}:{src}'] = 'constants timed out'; print(src, log[f'{race}:{src}'], flush=True); return
+            got = [f for f in ('fssolc.json',) if os.path.exists(os.path.join(data, 'fssolc', f))] + (['coastal'] if os.path.isdir(os.path.join(data, 'fssolc', 'coastal')) else [])
+            txt = (r.stderr or r.stdout or '')
+            if r.returncode == 0 and got: log[f'{race}:{src}'] = f'constants ok in {time.time() - t1:.0f}s ({", ".join(got)})'
+            elif 'no overlap' in txt: log[f'{race}:{src}'] = 'not used in this area (no overlap)'
+            else: log[f'{race}:{src}'] = f'constants failed (exit {r.returncode}): {txt[-200:]}'
+            print(src, log[f'{race}:{src}'].replace(chr(10), ' '), flush=True); return
         cyc_s = order(src, hrs, cyc)   # F1: the newest run that has landed first (24 Nov's fixed waits only as the fall-back)
         print(src, 'runs to try', cyc_s[:4], flush=True)
         for i, c in enumerate(cyc_s):
