@@ -37,6 +37,11 @@ LAYERS = [
 ]
 
 
+# 25 Dec 2026 (Stuart 23:03 "Ok"): cells never given to the app, by layer number: boxes (s, n, w, e). The app then uses the next part or tide there.
+# 9 Portland: the outermost west edge off Chesil Beach held a false steady stream (5.7 m/s at 50.6547N 2.6193W). Lyme Bay East's own box covers it.
+BLANK = {9: [(50.40, 50.80, -2.70, -2.60)]}
+
+
 def overlaps(box, B):
     s, n, w, e = box
     return not (B['n'] < s or B['s'] > n or B['e'] < w or B['w'] > e)

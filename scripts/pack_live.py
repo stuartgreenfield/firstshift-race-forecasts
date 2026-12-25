@@ -205,6 +205,14 @@ def _co_cut(b, P, npl, x0, x1):
         cols.append(D[:, r[2] + a - r[0]:r[2] + c - r[0] + 1]); rows.append([a - x0, c - x0, off]); off += c - a + 1
     Q = dict(P, rows=rows, plane=off, lon0=P['lon0'] + x0 * P['dlon'], nx=x1 - x0 + 1)
     return (np.ascontiguousarray(np.concatenate(cols, 1)).tobytes() if cols else b''), Q
+def _co_blank(b, P, npl, boxes):   # 25 Dec 2026: cells in these boxes (s, n, w, e) become "no tide here"; same size, same rows
+    D = np.frombuffer(b, '<i2').reshape(npl, P['plane']).copy(); n = 0
+    for y, r in enumerate(P['rows']):
+        if not r: continue
+        la = P['lat0'] + y * P['dlat']; lo = P['lon0'] + np.arange(r[0], r[1] + 1) * P['dlon']
+        for s, nn, w, e in boxes:
+            if s <= la <= nn: k = r[2] + np.flatnonzero((lo >= w) & (lo <= e)); n += int((D[0, k] != -32768).sum()); D[:, k] = -32768
+    return np.ascontiguousarray(D).tobytes(), n
 def _co_splits(P, k):   # k-1 cut longitudes with about equal cells either side
     if k <= 1: return []
     n = np.zeros(P['nx'])
@@ -231,6 +239,7 @@ for _num, _pre, _pn, _area, _names in (_co.LAYERS if _co.ON else []):
         for _c, _P, _b in (('full', _F0, _bF), ('lite', _L0, _bL)):
             _x0, _x1 = _co_lon(_P, _a, _b2); _bb, _Q = _co_cut(_b, _P, _npl, _x0, _x1)
             if not _INSHORE: _bb, _rr = _fs_cut(_bb, _Q, _npl); _Q = dict(_Q, rows=_rr)
+            if _num + _j in _co.BLANK and _bb: _bb, _nb = _co_blank(_bb, dict(_Q, plane=sum(r[1] - r[0] + 1 for r in _Q['rows'] if r)), _npl, _co.BLANK[_num + _j]); print('coastal', _id, _c, _nb, 'cells blanked')   # after the cut: the file keeps its size and rows
             if len(_bb) > _co.MAXB: print('coastal', _id, _c, len(_bb), 'bytes: over', _co.MAXB, '- left out'); _ok = False; break
             if not _bb: _ok = False; break
             open(f'{OUT}/{_id}-{_c}.wasm', 'wb').write(_bb)
@@ -238,7 +247,7 @@ for _num, _pre, _pn, _area, _names in (_co.LAYERS if _co.ON else []):
                           rows=_Q['rows'], plane=sum(r[1] - r[0] + 1 for r in _Q['rows'] if r), nplanes=_npl, scale=0.001, res_km=_P['res_m'] / 1000.0, hours=_span)
         if not _ok: continue
         _inner = [round(max(_box_in[0], _a), 5), round(_box_in[1], 5), round(min(_box_in[2], _b2), 5), round(_box_in[3], 5)]
-        layers.append(dict(id=_id, kind='tide', name='FirstShift coastal', area=_area, part=_nm, inner=_inner, version=_ver,
+        layers.append(dict(id=_id, kind='tide', name='FirstShift coastal', area=_area, part=_nm, inner=_inner, version=_ver + (1 if _num + _j in _co.BLANK else 0),
                            note='FirstShift coastal tide model, %s, %s part; tide only; tide constants: any moment in the next 2 months, 100 m (lite 200 m)' % (_area, _nm),
                            consts=_cons, **_v))
         print('coastal', _id, _area, _nm, 'full', _v['full']['bytes'], 'lite', _v['lite']['bytes'])
