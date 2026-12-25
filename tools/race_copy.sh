@@ -27,7 +27,8 @@ TAG=${SWAP_TAG-r2}; TG=${TAG:+-$TAG}
 # names "fssol", so a hold by base id would let them through: LIVE drops these exact ids (files and pack.json layers). XHOLD_LIVE= turns it off.
 # 24 Dec 2026 (Stuart 08:27 "Go": the coastal layers and the Solent rebuild go live with the 26 Dec release, once the test checks pass): MERGE
 # THIS BRANCH ONLY AFTER that release is live. Live then takes fssol_t4 and up (no exact-id hold) and the rebuild in place of the old Solent.
-XH=${XHOLD_LIVE-}
+# 25 Dec 2026 (Stuart 23:03 "1. Yes need to review research and fix"): Alderney and Cherbourg (fssol_t14 to t17) stay off live until their model is put right.
+XH=${XHOLD_LIVE-fssol_t1[4-7]}
 # TEST: nothing held by exact id (XHOLD_TEST may name ids). The coastal layers reach the site only once scripts/coastal.py says ON (23 Dec 2026).
 XT=${XHOLD_TEST-}
 MAXB=26214400   # Cloudflare Pages refuses any file over 25 MiB, and one such file stops the whole site publishing (TOOLS 07:35)
