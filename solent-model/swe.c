@@ -11,6 +11,10 @@
 #define G 9.81
 #define R 6371000.0
 #define DMIN 0.02
+/* 25 Dec 2026: second-order advection (monotonised-central limiter) and Smagorinsky viscosity, switched by SWE_ADV=2; SWE_NOPEN=1 opens the north edge */
+static inline double mc(double a, double b) { if (a * b <= 0) return 0; double s = a > 0 ? 1 : -1; a = fabs(a); b = fabs(b); return s * fmin(0.5 * (a + b), 2 * fmin(a, b)); }
+/* derivative times dx for flow from the a side: a, b, c upstream to here, d downstream */
+static inline double up2(double a, double b, double c, double d) { return (c + 0.5 * mc(c - b, d - c)) - (b + 0.5 * mc(b - a, c - b)); }
 #define LANDH -5.0
 
 int main(int argc, char **argv) {
@@ -39,6 +43,7 @@ int main(int argc, char **argv) {
   /* start flat at the mean boundary level, dry cells at their bed */
   double m = 0; for (int b = 0; b < nb; b++) m += bd[b]; m /= nb;
   for (size_t k = 0; k < N; k++) eta[k] = land[k] ? 0 : fmax(m, -h[k]);
+  int A2 = getenv("SWE_ADV") && atoi(getenv("SWE_ADV")) == 2, NO = getenv("SWE_NOPEN") && atoi(getenv("SWE_NOPEN")); fprintf(stderr, "advection order %d, north edge %s\n", A2 ? 2 : 1, NO ? "open" : "closed");
   double nu = 2.0;   /* horizontal viscosity m2/s */
   short *frame = malloc(N * 3 * 2); FILE *fo = fopen("run/out.bin", "wb"); int nout = 0; double nextout = out0;
   /* optional points: run/pts.bin int32 pairs (j,i); every 300 s from out0 write float32 [eta,u,v] per point to run/pts_out.bin */
@@ -64,8 +69,16 @@ int main(int argc, char **argv) {
       double adv = 0;
       if (uc > 0) adv += uc * (uc - U(j,i-1)) / dx[j]; else adv += uc * (U(j,i+1) - uc) / dx[j];
       if (vb > 0 && j > 0) adv += vb * (uc - U(j-1,i)) / dy; else if (vb < 0 && j < ny - 1) adv += vb * (U(j+1,i) - uc) / dy;
+      double nuu = nu;
+      if (A2) {
+        adv = 0;
+        if (uc > 0) adv += uc * (i > 1 ? up2(U(j,i-2), U(j,i-1), uc, U(j,i+1)) : uc - U(j,i-1)) / dx[j]; else adv -= uc * (i < nx - 1 ? up2(U(j,i+2), U(j,i+1), uc, U(j,i-1)) : uc - U(j,i+1)) / dx[j];
+        if (vb > 0 && j > 0) adv += vb * (j > 1 && j < ny - 1 ? up2(U(j-2,i), U(j-1,i), uc, U(j+1,i)) : uc - U(j-1,i)) / dy; else if (vb < 0 && j < ny - 1) adv -= vb * (j < ny - 2 && j > 0 ? up2(U(j+2,i), U(j+1,i), uc, U(j-1,i)) : uc - U(j+1,i)) / dy;
+        double ux = 0.5 * (U(j,i+1) - U(j,i-1)) / dx[j], uy = (j > 0 && j < ny - 1) ? 0.5 * (U(j+1,i) - U(j-1,i)) / dy : 0, vx = 0.5 * (V(j,i) + V(j+1,i) - V(j,i-1) - V(j+1,i-1)) / dx[j], vy = 0.5 * (V(j+1,i-1) + V(j+1,i) - V(j,i-1) - V(j,i)) / dy;
+        nuu += 0.0225 * dx[j] * dy * sqrt(2 * ux * ux + 2 * vy * vy + (uy + vx) * (uy + vx)) + 0.5 * dt * (uc * uc + vb * vb);
+      }
       double lap = (U(j,i+1) - 2 * uc + U(j,i-1)) / (dx[j] * dx[j]) + ((j > 0 ? U(j-1,i) : uc) - 2 * uc + (j < ny - 1 ? U(j+1,i) : uc)) / (dy * dy);
-      double un1 = uc + dt * (-G * (eR - eL) / dx[j] - adv + fc[j] * vb + nu * lap);
+      double un1 = uc + dt * (-G * (eR - eL) / dx[j] - adv + fc[j] * vb + nuu * lap);
       double Df = fmax(0.5 * (fmax(D(j,i-1), 0) + fmax(D(j,i), 0)), 0.1), sp = sqrt(un1 * un1 + vb * vb);
       double nf = mn ? mmul * 0.5 * (mn[(size_t)j * nx + i - 1] + mn[(size_t)j * nx + i]) : mann;
       un[q] = un1 / (1 + dt * G * nf * nf * sp / pow(Df, 4.0 / 3.0));
@@ -81,15 +94,23 @@ int main(int argc, char **argv) {
       double adv = 0;
       if (vc > 0) adv += vc * (vc - V(j-1,i)) / dy; else adv += vc * (V(j+1,i) - vc) / dy;
       if (ub > 0 && i > 0) adv += ub * (vc - V(j,i-1)) / dxv; else if (ub < 0 && i < nx - 1) adv += ub * (V(j,i+1) - vc) / dxv;
+      double nuu = nu;
+      if (A2) {
+        adv = 0;
+        if (vc > 0) adv += vc * (j > 1 ? up2(V(j-2,i), V(j-1,i), vc, V(j+1,i)) : vc - V(j-1,i)) / dy; else adv -= vc * (j < ny - 1 ? up2(V(j+2,i), V(j+1,i), vc, V(j-1,i)) : vc - V(j+1,i)) / dy;
+        if (ub > 0 && i > 0) adv += ub * (i > 1 && i < nx - 1 ? up2(V(j,i-2), V(j,i-1), vc, V(j,i+1)) : vc - V(j,i-1)) / dxv; else if (ub < 0 && i < nx - 1) adv -= ub * (i < nx - 2 && i > 0 ? up2(V(j,i+2), V(j,i+1), vc, V(j,i-1)) : vc - V(j,i+1)) / dxv;
+        double vy = 0.5 * (V(j+1,i) - V(j-1,i)) / dy, vx = (i > 0 && i < nx - 1) ? 0.5 * (V(j,i+1) - V(j,i-1)) / dxv : 0, uy = 0.5 * (U(j,i) + U(j,i+1) - U(j-1,i) - U(j-1,i+1)) / dy, ux = 0.5 * (U(j,i+1) + U(j-1,i+1) - U(j,i) - U(j-1,i)) / dxv;
+        nuu += 0.0225 * dxv * dy * sqrt(2 * ux * ux + 2 * vy * vy + (uy + vx) * (uy + vx)) + 0.5 * dt * (vc * vc + ub * ub);
+      }
       double lap = (V(j+1,i) - 2 * vc + V(j-1,i)) / (dy * dy) + ((i > 0 ? V(j,i-1) : vc) - 2 * vc + (i < nx - 1 ? V(j,i+1) : vc)) / (dxv * dxv);
-      double vn1 = vc + dt * (-G * (eN - eS) / dy - adv - 0.5 * (fc[j-1] + fc[j]) * ub + nu * lap);
+      double vn1 = vc + dt * (-G * (eN - eS) / dy - adv - 0.5 * (fc[j-1] + fc[j]) * ub + nuu * lap);
       double Df = fmax(0.5 * (fmax(D(j-1,i), 0) + fmax(D(j,i), 0)), 0.1), sp = sqrt(vn1 * vn1 + ub * ub);
       double nf = mn ? mmul * 0.5 * (mn[(size_t)(j - 1) * nx + i] + mn[(size_t)j * nx + i]) : mann;
       vn[q] = vn1 / (1 + dt * G * nf * nf * sp / pow(Df, 4.0 / 3.0));
     }
     /* open edges: zero-gradient normal velocity; north edge closed */
     for (int j = 0; j < ny; j++) { un[(size_t)j * (nx + 1)] = L(j,0) ? 0 : un[(size_t)j * (nx + 1) + 1]; un[(size_t)j * (nx + 1) + nx] = L(j,nx-1) ? 0 : un[(size_t)j * (nx + 1) + nx - 1]; }
-    for (int i = 0; i < nx; i++) { vn[i] = L(0,i) ? 0 : vn[nx + i]; vn[(size_t)ny * nx + i] = 0; }
+    for (int i = 0; i < nx; i++) { vn[i] = L(0,i) ? 0 : vn[nx + i]; vn[(size_t)ny * nx + i] = (NO && !L(ny-1,i)) ? vn[(size_t)(ny - 1) * nx + i] : 0; }
     double *tp = u; u = un; un = tp; tp = v; v = vn; vn = tp;
     /* ---- continuity with upwind face depths ---- */
     #pragma omp parallel for schedule(static)

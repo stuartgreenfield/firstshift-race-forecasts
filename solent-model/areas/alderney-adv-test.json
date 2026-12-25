@@ -1,0 +1,56 @@
+{
+ "name": "Alderney Race and Cherbourg (momentum scheme test)",
+ "prefix": "fsc_altest",
+ "box": [
+  49.55,
+  49.95,
+  -3.0,
+  -1.45
+ ],
+ "open": "wsen",
+ "data": "data/alderney",
+ "bathy": "data/alderney/bathy.tif",
+ "z0": "data/alderney/z0pts.npy",
+ "harm": "data/alderney/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 900,
+ "run": "run",
+ "parts": {
+  "alderney": [
+   -9,
+   -1.85
+  ],
+  "cherbourg": [
+   -1.85,
+   9
+  ]
+ },
+ "ports": {
+  "Braye": [
+   49.725,
+   -2.197
+  ],
+  "Casquets": [
+   49.718,
+   -2.377
+  ],
+  "Goury": [
+   49.714,
+   -1.947
+  ],
+  "Cherbourg": [
+   49.65,
+   -1.62
+  ]
+ },
+ "note": "25 Dec 2026 23:03 Stuart 'Yes need to review research and fix' (Alderney). Scheme test only: SWE_ADV 1 (as built) against 2 (second order, limited, Smagorinsky), and SWE_NOPEN 1 (north edge open). Never published."
+}

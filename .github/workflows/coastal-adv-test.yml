@@ -1,0 +1,33 @@
+name: coastal scheme test (never published)
+# 25 Dec 2026 (Stuart 23:03 "Yes need to review research and fix", Alderney): the same 32 hours of tide with the momentum scheme as built and
+# with the second-order one, to compare with the atlas readings. Three jobs, artifacts only: no release, no site, no app.
+on:
+  push:
+    branches: [coastal-adv]
+    paths: ['solent-model/areas/TEST.md']
+concurrency: { group: coastal-adv-test, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: old, adv: 1, nopen: 0 }
+          - { name: new, adv: 2, nopen: 0 }
+          - { name: new-north-open, adv: 2, nopen: 1 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy rasterio numcodecs utide "pyTMD==3.0.9" netCDF4
+      - name: model
+        env: { SWE_ADV: '${{ matrix.adv }}', SWE_NOPEN: '${{ matrix.nopen }}' }
+        run: |
+          export SOLENT_CFG=areas/alderney-adv-test.json SOLENT_START=2026,12,25,0 SOLENT_END=2026,12,26,8 SOLENT_MODE=tide SOLENT_CHECK=0 SOLENT_SEABED=1 SOLENT_MANN=0.025
+          bash solent-model/pipeline.sh
+          cd solent-model && python3 areas/crop_test.py ../${{ matrix.name }}.npz
+      - uses: actions/upload-artifact@v4
+        with: { name: 'adv-${{ matrix.name }}', path: '${{ matrix.name }}.npz', retention-days: 14 }
