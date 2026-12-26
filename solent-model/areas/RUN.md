@@ -70,3 +70,6 @@ area: alderney-rock
 
 - 26 Dec 2026 08:2x: Scheveningen with the north edge open (Stuart 05:09)
 area: north-sea-scheveningen-north
+
+- 26 Dec 2026 13:2x: Portland, second-order advection (the Race 25% light)
+area: poole-portland-adv
