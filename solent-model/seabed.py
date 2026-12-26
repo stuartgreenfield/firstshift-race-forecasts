@@ -14,6 +14,7 @@ S, N, W, E = CFG['box']; h = json.load(open(os.path.join(RUN, 'hdr.json'))); ny,
 # Manning n by Folk 7 class (starting values): mud smoothest, rock roughest
 N7 = {11: 0.019, 12: 0.020, 13: 0.021, 2: 0.022, 4: 0.026, 3: 0.027, 5: 0.032}
 DEFAULT = 0.025
+N7[5] = N7[5] * float(CFG.get('rock_scale', 1.0))   # 26 Dec 2026: rock (class 5) alone, for an area that sets rock_scale
 def get(layer):
     cache = os.path.join(HERE, CFG.get('data', 'data'), 'seabed-%s.json' % layer)
     if not os.path.exists(cache):

@@ -64,3 +64,6 @@ area: alderney-north
 
 - 26 Dec 2026 05:1x: Harwich with the north edge open (Stuart 05:09 "yes on North Sea tides must be perfect"); Scheveningen next
 area: north-sea-harwich-north
+
+- 26 Dec 2026 07:3x: Alderney, north edge open, rock roughness x1.2 (the Race 15% strong at x1.0)
+area: alderney-rock
