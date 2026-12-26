@@ -73,3 +73,6 @@ area: north-sea-scheveningen-north
 
 - 26 Dec 2026 13:2x: Portland, second-order advection (the Race 25% light)
 area: poole-portland-adv
+
+- 26 Dec 2026 13:2x: Alderney, north edge open, all friction x1.2
+area: alderney-north-f12
