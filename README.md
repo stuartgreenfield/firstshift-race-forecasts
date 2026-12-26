@@ -7,4 +7,4 @@ the branch `site`. FirstShift Race's own sites are built from that branch. This 
 - `scripts/`: the collection and packing scripts, the same as FirstShift Route's (github.com/stuartgreenfield/firstshift-route).
 - `static/`, `config/`: each area's fixed data and the on/off switch for areas.
 - `tools/gate.py`: decides every 15 minutes whether there is anything new to collect.
-- `tools/route_app.sh`: borrows Route's public router page for packing and pre-routing during a run; it is never published here.
+- `tools/route_app.sh`: not used since 26 Dec 2026 (only the pre-route job, switched off since 11 Dec, still names it).
