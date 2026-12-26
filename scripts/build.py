@@ -141,10 +141,7 @@ for race in RACES:
     T0e = time.mktime(time.strptime(t0c, '%Y%m%d%H')) - time.timezone
     r = subprocess.run([sys.executable, os.path.join(HERE, 'pack_live.py')], env=dict(env, FS_SITE=os.path.join(ROOT, 'site', race), FS_STATIC=os.path.join(ROOT, 'static', race), FS_T0=str(T0e)))
     if r.returncode: sys.exit(r.returncode)
-    if race != 'cervantes':   # every race uses the same router page; only its pack differs
-        import shutil
-        for f in os.listdir(os.path.join(ROOT, 'site', 'cervantes')):
-            if f.endswith(('.html', '.js', '.css', '.woff2')): shutil.copy(os.path.join(ROOT, 'site', 'cervantes', f), os.path.join(ROOT, 'site', race, f))   # .woff2: the built-in typefaces (daily check 25 Nov: 404 in every area but cervantes)
 # one area per job (the forecast workflow runs the areas side by side): each writes its own part, the publish job merges them
 part = os.environ.get('FS_STATUS_PART')
+os.makedirs(os.path.join(ROOT, 'site'), exist_ok=True)   # 26 Dec 2026: no longer made by route_app.sh
 json.dump(dict(built=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), sources=log, received=recv), open(os.path.join(ROOT, 'site', part or 'status.json'), 'w'), indent=1)

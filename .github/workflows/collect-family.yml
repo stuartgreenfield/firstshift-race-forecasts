@@ -96,8 +96,6 @@ jobs:
         with:
           name: shared
           path: work/_shared
-      - name: The router page build.py copies beside each pack (Route's public one; never published here)
-        run: bash tools/route_app.sh
       - name: Build ${{ inputs.family }} for ${{ matrix.area }}
         env:
           FS_ONLY: ${{ needs.plan.outputs.only }}
