@@ -23,6 +23,7 @@ read TEND OUT0 OUTDT MANN < <(python3 -c "
 import json;c=json.load(open('$CF'));h=json.load(open('run/hdr.json'))
 print(int((h['nt']-1)*h['dt']-2400), int(c['spinup_h']*3600), c.get('out_every_s',3600), c.get('manning',0.025))")
 MANN=${SOLENT_MANN:-$MANN}
+export SWE_ADV=$(python3 -c "import json;print(int(json.load(open('$CF')).get('adv',1)))")   # 26 Dec 2026: 2 = second-order advection, only for an area that sets it
 export SWE_NOPEN=$(python3 -c "import json;print(int(json.load(open('$CF')).get('north_open',0)))")   # 26 Dec 2026: only for an area that sets it
 echo "model: $NY x $NX, $TEND s, threads $(nproc)"
 OMP_NUM_THREADS=$(nproc) ./swe $NY $NX $LAT0 $DLAT $DLON $NB $NT $BDT $TEND 1.0 $OUT0 $OUTDT $MANN 0 2>&1 | tee run/log.txt
