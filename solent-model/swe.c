@@ -39,6 +39,8 @@ int main(int argc, char **argv) {
   /* start flat at the mean boundary level, dry cells at their bed */
   double m = 0; for (int b = 0; b < nb; b++) m += bd[b]; m /= nb;
   for (size_t k = 0; k < N; k++) eta[k] = land[k] ? 0 : fmax(m, -h[k]);
+  /* 26 Dec 2026: SWE_NOPEN=1 opens the north edge as the south one is; it was always a wall, though most coastal areas have open water there */
+  int NO = getenv("SWE_NOPEN") && atoi(getenv("SWE_NOPEN")); fprintf(stderr, "north edge %s\n", NO ? "open" : "closed");
   double nu = 2.0;   /* horizontal viscosity m2/s */
   short *frame = malloc(N * 3 * 2); FILE *fo = fopen("run/out.bin", "wb"); int nout = 0; double nextout = out0;
   /* optional points: run/pts.bin int32 pairs (j,i); every 300 s from out0 write float32 [eta,u,v] per point to run/pts_out.bin */
@@ -89,7 +91,7 @@ int main(int argc, char **argv) {
     }
     /* open edges: zero-gradient normal velocity; north edge closed */
     for (int j = 0; j < ny; j++) { un[(size_t)j * (nx + 1)] = L(j,0) ? 0 : un[(size_t)j * (nx + 1) + 1]; un[(size_t)j * (nx + 1) + nx] = L(j,nx-1) ? 0 : un[(size_t)j * (nx + 1) + nx - 1]; }
-    for (int i = 0; i < nx; i++) { vn[i] = L(0,i) ? 0 : vn[nx + i]; vn[(size_t)ny * nx + i] = 0; }
+    for (int i = 0; i < nx; i++) { vn[i] = L(0,i) ? 0 : vn[nx + i]; vn[(size_t)ny * nx + i] = (NO && !L(ny-1,i)) ? vn[(size_t)(ny - 1) * nx + i] : 0; }
     double *tp = u; u = un; un = tp; tp = v; v = vn; vn = tp;
     /* ---- continuity with upwind face depths ---- */
     #pragma omp parallel for schedule(static)

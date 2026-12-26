@@ -58,3 +58,6 @@ area: lizard-wide-f04
 
 - 24 Dec 2026 09:4x: lizard-wide-t12 (Stuart 09:37 "Yes tune": wide box x0.6, edge tide x1.12 from BODC measured currents)
 area: lizard-wide-t12
+
+26 Dec 2026 03:3x: Alderney with the north edge open (Stuart 25 Dec 23:03 "Yes need to review research and fix")
+area: alderney-north
