@@ -61,3 +61,6 @@ area: lizard-wide-t12
 
 26 Dec 2026 03:3x: Alderney with the north edge open (Stuart 25 Dec 23:03 "Yes need to review research and fix")
 area: alderney-north
+
+- 26 Dec 2026 05:1x: Harwich with the north edge open (Stuart 05:09 "yes on North Sea tides must be perfect"); Scheveningen next
+area: north-sea-harwich-north

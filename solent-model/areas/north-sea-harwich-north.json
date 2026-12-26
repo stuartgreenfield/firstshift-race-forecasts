@@ -1,0 +1,50 @@
+{
+ "name": "North Sea Race: Harwich start",
+ "prefix": "fsc_hwn",
+ "box": [
+  51.75,
+  52.1,
+  1.15,
+  1.9
+ ],
+ "open": "wsen",
+ "data": "data/harwich",
+ "bathy": "data/harwich/bathy.tif",
+ "z0": "data/harwich/z0pts.npy",
+ "harm": "data/harwich/harm.pkl",
+ "start": "2026,12,20,0",
+ "end": "2026,12,27,0",
+ "spinup_h": 12,
+ "manning": 0.025,
+ "edge_offset_s": [
+  0,
+  0,
+  0
+ ],
+ "edge_ramp_deg": 0.3,
+ "out_every_s": 3600,
+ "run": "run",
+ "parts": {
+  "harwich": [
+   -9,
+   9
+  ]
+ },
+ "ports": {
+  "Harwich": [
+   51.945,
+   1.29
+  ],
+  "Orford Ness": [
+   52.08,
+   1.58
+  ],
+  "Sunk": [
+   51.85,
+   1.58
+  ]
+ },
+ "note": "26 Dec 2026 (Stuart 05:09 'yes on North Sea tides must be perfect'): as north-sea-harwich-f10, with the north edge really open (it was kept as a wall, 0.6 to 1.0 m out in sea level along it). Test only until Stuart says.",
+ "edge_smooth": 7,
+ "north_open": 1
+}
