@@ -79,6 +79,13 @@ def gauge_events(g):
             F = x - 2*y + z; m = max(-1, min(1, 0.5*(x-z)/F if F else 0)); ev.append(('H' if y > x else 'L', (tt[i] + 300*m - T0) / 60))
     return [e for e in ev if 0 <= e[1] <= SPAN * 60]
 # ---- compare ----
+# 27 Dec 2026 (Stuart 20:21 'yes'): where the tide is very small the water stands almost level for hours, or has two small humps, so the moment of
+# high or low water means little (Port Ellen, Arklow). Places with a spring range (twice M2 + S2) under SMALL m are listed on their own line, never as faults.
+SMALL = 1.0
+def spring(g):
+    c = {k.lower(): float(v[0]) for k, v in g['con'].items()}
+    return 2 * (c.get('m2', 0) + c.get('s2', 0))
+small = {}
 areas = sorted({p.split('/')[0] for p in blobs if p.endswith('/pack/pack.json')})
 report = dict(date=D.strftime('%Y-%m-%d'), branch=BR, areas={}); lines = []
 for ar in areas:
@@ -98,12 +105,14 @@ for ar in areas:
             if c:
                 x = min(c, key=lambda x: abs(x[1] - t))
                 if abs(x[1] - t) < 240: (dH if k == 'H' else dL).append(x[1] - t)
-        if dH or dL: rows.append(dict(name=g['name'], lat=g['lat'], lon=g['lon'], hw=round(st.mean(dH)) if dH else None, lw=round(st.mean(dL)) if dL else None))
+        if dH or dL: rows.append(dict(name=g['name'], lat=g['lat'], lon=g['lon'], hw=round(st.mean(dH)) if dH else None, lw=round(st.mean(dL)) if dL else None, small=spring(g) < SMALL, spring_m=round(spring(g), 2)))
     H = [abs(r['hw']) for r in rows if r['hw'] is not None]; Lw = [abs(r['lw']) for r in rows if r['lw'] is not None]
-    bad = sorted([r for r in rows if max(abs(r['hw'] or 0), abs(r['lw'] or 0)) > 30], key=lambda r: -max(abs(r['hw'] or 0), abs(r['lw'] or 0)))
+    bad = sorted([r for r in rows if not r['small'] and max(abs(r['hw'] or 0), abs(r['lw'] or 0)) > 30], key=lambda r: -max(abs(r['hw'] or 0), abs(r['lw'] or 0)))
     report['areas'][ar] = dict(layer=L['id'], grid_km=f.get('res_km'), gauges=len(rows), hw_typical=round(st.median(H)) if H else None,
                                lw_typical=round(st.median(Lw)) if Lw else None, over30=bad, all=rows)
     pretty = lambda r: r['name'].split('-')[0].replace('_', ' ').replace('tg', '').strip().title()
+    for r in rows:
+        if r['small']: small.setdefault(pretty(r), r)
     seen = []; worst = []
     for r in bad:
         nm = pretty(r)
@@ -114,4 +123,7 @@ for ar in areas:
 json.dump(report, open(os.path.join(HERE, 'accuracy-latest.json'), 'w'), indent=1)
 print(f"Tide times check {report['date']} (app's own method on the {BR} data, against tide gauge predictions; minutes, typical = median):")
 print('\n'.join(lines))
+if small:
+    v = lambda x: f'{x:+d}' if x is not None else 'none'
+    print(f'Very small tides (under {SMALL:g} m at springs, so the times mean little; not faults): ' + ', '.join(f"{n} (HW {v(r['hw'])}, LW {v(r['lw'])})" for n, r in sorted(small.items())))
 print('Note: gauge predictions are themselves rough (20 to 30 min) in the Solent and on the Dutch coast.')
