@@ -7,5 +7,13 @@
     "unit": "m above Ordnance Datum Newlyn, every 15 min",
     "lat": 50.763267,
     "lon": -1.296672
+  },
+  {
+    "name": "Le Havre (Shom REFMAR 4)",
+    "folder": "lehavre-4",
+    "source": "refmar",
+    "id": 4,
+    "src": 1,
+    "unit": "m above the gauge's reference (in general chart datum), raw every minute (source 1)"
   }
 ]
