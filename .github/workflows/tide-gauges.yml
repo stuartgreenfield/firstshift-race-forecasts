@@ -17,13 +17,14 @@ concurrency:
 jobs:
   save:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { path: code }
       - uses: actions/checkout@v4
         with: { ref: tide-gauges, path: data }
-      - run: python3 -I code/gauges/record_gauges.py data code/gauges/gauges.json
+      - run: |
+          case "$BACKFILL" in erddap:*) python3 -I code/gauges/erddap_fetch.py data ;; *) python3 -I code/gauges/record_gauges.py data code/gauges/gauges.json ;; esac
         env:
           BACKFILL: ${{ github.event.inputs.backfill }}
       - if: always()
