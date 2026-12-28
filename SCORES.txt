@@ -1,0 +1,39 @@
+
+0 to 12 hours ahead: 11 comparisons (too few to judge: wait for 200)
+model    mean kn  typical kn  direction  whole wind kn
+aifs        -0.8         2.3         10            4.8
+icon        +2.0         2.8         10            5.3
+ukv         +1.5         1.7         11            5.3
+ukvh        +1.5         1.7         11            5.3
+arome       +2.5         3.2          9            5.3
+ecmwf       +0.4         2.2         11            5.4
+gfs         +0.6         2.5         10            5.5
+ukvl        +1.7         2.6         12            5.7
+mog         +2.3         2.7         12            5.8
+arpege      +2.0         2.7         12            5.9
+
+12 to 24 hours ahead: 0 comparisons (too few to judge: wait for 200)
+
+24 to 48 hours ahead: 0 comparisons (too few to judge: wait for 200)
+
+48 to 72 hours ahead: 0 comparisons (too few to judge: wait for 200)
+left out, forecast too short: arome
+
+72 to 120 hours ahead: 0 comparisons (too few to judge: wait for 200)
+left out, forecast too short: arome, ukv, ukvh
+
+Buoy wind as a percentage of the forecast, by forecast wind, 0 to 48 hours ahead (n). Buoy height is not allowed for yet.
+model       0 to 10 kn   10 to 15 kn   15 to 20 kn   20 to 25 kn   25 to 30 kn      30 kn up
+aifs                 -      101% (1)      111% (6)       97% (5)             -             -
+arome                -      121% (6)      92% (23)      96% (34)      88% (46)             -
+arpege               -      130% (5)      97% (34)      93% (44)      90% (36)             -
+ecmwf                -      110% (2)     107% (18)      96% (13)       93% (3)             -
+gfs                  -     119% (13)     106% (37)      98% (40)      91% (29)             -
+icon          206% (1)     120% (13)      97% (31)      98% (42)      91% (32)             -
+mog                  -      110% (1)     100% (15)      105% (6)      86% (14)             -
+ukv                  -      116% (4)      97% (37)      97% (74)       96% (4)             -
+ukvh                 -      114% (3)      97% (35)      96% (66)       99% (3)             -
+ukvl                 -     114% (10)     101% (34)      95% (39)      89% (36)             -
+
+Ensemble: how often the buoy lies inside the range of the members (an honest 10 would hold it 82% of the time)
+  0 to  12 h ahead: inside  67%, buoy below all  25%, above all   8% (12) too few to judge
