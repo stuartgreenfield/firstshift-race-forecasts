@@ -31,9 +31,8 @@ def main():
         hit = [d for d, t in ds if t.lower().endswith(" " + name.lower())]
         if not hit: print("::warning::no dataset for", name); continue
         did = hit[0]; v = variables(did)
-        lev = "ASLVZZ01" if "ASLVZZ01" in v else next(x for x in v if x.startswith("ASLV") and not x.startswith("ASLVR"))
-        res = "ASLVR101" if "ASLVR101" in v else None
-        cols = ["time", lev] + ([res] if res else []) + [f for f in ("F" + lev, "F" + (res or "")) if f in v]
+        lv = [x for x in v if x.startswith("ASLV")]   # every sea level channel and residual: the level sits in different ones at different gauges
+        cols = ["time"] + lv + ["F" + x for x in lv if "F" + x in v]
         print(name, did, cols)
         for y in range(int(y0), int(y1) + 1):
             q = ",".join(cols) + "&" + urllib.parse.quote("time>=%d-01-01T00:00:00Z" % y) + "&" + urllib.parse.quote("time<%d-01-01T00:00:00Z" % (y + 1))
