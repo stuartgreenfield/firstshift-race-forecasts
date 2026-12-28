@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Cowes (Environment Agency E15040)",
+    "folder": "cowes-E15040",
+    "source": "ea",
+    "measure": "E15040-level-tidal_level-i-15_min-mAOD",
+    "unit": "m above Ordnance Datum Newlyn, every 15 min",
+    "lat": 50.763267,
+    "lon": -1.296672
+  }
+]
