@@ -11,7 +11,11 @@ obs = {}
 for f in glob.glob(D + '/readings/*.csv'):
     k = os.path.basename(f)[:-4]
     if only and k not in only: continue
-    obs[k] = sorted(tuple(map(float, l.split(','))) for l in open(f) if l.strip())
+    rows = []
+    for l in open(f):
+        try: rows.append(tuple(map(float, l.split(','))))
+        except ValueError: pass   # e.g. direction 'VRB' (variable): kept in the file, left out of the score
+    obs[k] = sorted(r for r in rows if len(r) == 3)
 def near(k, t):
     o = obs.get(k); 
     if not o: return None

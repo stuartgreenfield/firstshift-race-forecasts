@@ -21,7 +21,8 @@ jobs:
       - run: python3 -I code/windscore/record_forecasts.py data
       - run: python3 -I code/windscore/record_readings.py data || echo "::warning::some buoys not read"
       - if: always()
+        run: python3 -I code/windscore/score.py data > data/SCORES.txt || echo "::warning::score not made; saves still kept"
+      - if: always()
         run: |
-          python3 -I code/windscore/score.py data > data/SCORES.txt
           cd data && git config user.name "Wind score" && git config user.email "forecasts@users.noreply.github.com"
           git add -A && (git diff --cached --quiet || git commit -qm "Wind score $(date -u +%Y-%m-%dT%H:%MZ)") && git push -q
