@@ -102,6 +102,30 @@ def refmar(g, folder):
     return sorted((t, v) for t, v in out.items() if not last or t > last)
 
 
+def merge(folder, rows):
+    """add readings to the month files, in order, never twice; returns how many were new"""
+    os.makedirs(folder, exist_ok=True)
+    new, months = 0, {}
+    for t, v in rows.items():
+        months.setdefault(t[:7], {})[t] = v
+    for month, got in months.items():
+        path = os.path.join(folder, month + ".csv")
+        old = {}
+        if os.path.exists(path):
+            with open(path) as fh:
+                old = {r[0]: r[1] for r in csv.reader(fh) if len(r) == 2 and r[0] != "time_utc"}
+        add = {t: v for t, v in got.items() if t not in old}
+        if not add:
+            continue
+        new += len(add)
+        old.update(add)
+        with open(path, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["time_utc", "value"])
+            w.writerows(sorted(old.items()))
+    return new
+
+
 def backfill(spec, gauges, data):
     folder, src, a, b = spec.split(":")
     g = next(x for x in gauges if x["folder"] == folder)
@@ -111,11 +135,10 @@ def backfill(spec, gauges, data):
     while t < end:
         u = min(t + dt.timedelta(days=31), end)
         rows = refmar_get(g["id"], int(src), t.strftime("%Y-%m-%dT00:00:00Z"), (u - dt.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
-        have = last_saved(dest)
-        rows = sorted((k, v) for k, v in rows.items() if not have or k > have)
-        save(dest, rows)
-        total += len(rows)
-        print("%s source %s %s to %s: %d readings" % (g["name"], src, t.date(), u.date(), len(rows)))
+        got = len(rows)
+        rows = merge(dest, rows)   # 29 Dec 2026: an older stretch may be fetched after a newer one (before, readings older than the newest saved were dropped)
+        total += rows
+        print("%s source %s %s to %s: %d readings, %d new" % (g["name"], src, t.date(), u.date(), got, rows))
         t = u
         time.sleep(2)
     print("backfill total", total)
