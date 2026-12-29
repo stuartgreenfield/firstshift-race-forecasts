@@ -149,10 +149,18 @@ def main():
     cfg = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "gauges.json")
     gauges = json.load(open(cfg))
     if os.environ.get("BACKFILL"):
-        backfill(os.environ["BACKFILL"], gauges, data)
-        return
+        bad = 0
+        for spec in os.environ["BACKFILL"].split(","):   # several stretches, commas between; one that fails does not lose the others
+            try:
+                backfill(spec.strip(), gauges, data)
+            except Exception as e:
+                bad += 1
+                print("::warning::backfill %s stopped: %s" % (spec, e))
+        sys.exit(1 if bad else 0)
     bad = 0
     for g in gauges:
+        if g.get("backfill_only"):
+            continue
         folder = os.path.join(data, g["folder"])
         try:
             rows = {"ea": ea, "refmar": refmar}[g["source"]](g, folder)

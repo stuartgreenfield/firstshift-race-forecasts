@@ -27,5 +27,181 @@
     "unit": "m above the gauge's reference, raw (source 1)",
     "lat": 49.483778,
     "lon": 0.114583
+  },
+  {
+    "name": "Cherbourg (Shom REFMAR 13)",
+    "folder": "cherbourg-13",
+    "source": "refmar",
+    "id": 13,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 49.651447,
+    "lon": -1.635508
+  },
+  {
+    "name": "Dieppe (Shom REFMAR 24)",
+    "folder": "dieppe-24",
+    "source": "refmar",
+    "id": 24,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 49.92917,
+    "lon": 1.08449
+  },
+  {
+    "name": "Ouistreham (Shom REFMAR 311)",
+    "folder": "ouistreham-311",
+    "source": "refmar",
+    "id": 311,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 49.28045,
+    "lon": -0.248711
+  },
+  {
+    "name": "Saint-Malo (Shom REFMAR 410)",
+    "folder": "stmalo-410",
+    "source": "refmar",
+    "id": 410,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 48.640812,
+    "lon": -2.028103
+  },
+  {
+    "name": "Roscoff (Shom REFMAR 54)",
+    "folder": "roscoff-54",
+    "source": "refmar",
+    "id": 54,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 48.718426,
+    "lon": -3.965679
+  },
+  {
+    "name": "Brest (Shom REFMAR 3)",
+    "folder": "brest-3",
+    "source": "refmar",
+    "id": 3,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 48.3829,
+    "lon": -4.49504
+  },
+  {
+    "name": "Boulogne (Shom REFMAR 111)",
+    "folder": "boulogne-111",
+    "source": "refmar",
+    "id": 111,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 50.72738,
+    "lon": 1.57766
+  },
+  {
+    "name": "Calais (Shom REFMAR 55)",
+    "folder": "calais-55",
+    "source": "refmar",
+    "id": 55,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 50.9694,
+    "lon": 1.86772
+  },
+  {
+    "name": "Dunkerque (Shom REFMAR 2)",
+    "folder": "dunkerque-2",
+    "source": "refmar",
+    "id": 2,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 51.048091,
+    "lon": 2.366698
+  },
+  {
+    "name": "Concarneau (Shom REFMAR 160)",
+    "folder": "concarneau-160",
+    "source": "refmar",
+    "id": 160,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 47.873549,
+    "lon": -3.907207
+  },
+  {
+    "name": "Port-Tudy (Shom REFMAR 71)",
+    "folder": "porttudy-71",
+    "source": "refmar",
+    "id": 71,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 47.644274,
+    "lon": -3.445852
+  },
+  {
+    "name": "Le Crouesty (Shom REFMAR 185)",
+    "folder": "lecrouesty-185",
+    "source": "refmar",
+    "id": 185,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 47.542676,
+    "lon": -2.895167
+  },
+  {
+    "name": "Saint-Nazaire (Shom REFMAR 37)",
+    "folder": "stnazaire-37",
+    "source": "refmar",
+    "id": 37,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 47.266862,
+    "lon": -2.20155
+  },
+  {
+    "name": "Les Sables-d'Olonne (Shom REFMAR 62)",
+    "folder": "sables-62",
+    "source": "refmar",
+    "id": 62,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 46.497358,
+    "lon": -1.793528
+  },
+  {
+    "name": "La Rochelle (Shom REFMAR 34)",
+    "folder": "larochelle-34",
+    "source": "refmar",
+    "id": 34,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 46.158501,
+    "lon": -1.22065
+  },
+  {
+    "name": "Saint-Jean-de-Luz (Shom REFMAR 95)",
+    "folder": "socoa-95",
+    "source": "refmar",
+    "id": 95,
+    "src": 1,
+    "backfill_only": true,
+    "unit": "m above the gauge's reference (in general chart datum)",
+    "lat": 43.39524,
+    "lon": -1.68162
   }
 ]
