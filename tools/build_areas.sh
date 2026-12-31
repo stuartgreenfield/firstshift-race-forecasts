@@ -3,7 +3,7 @@
 # Each area has its own time limit; an area that fails or runs out of time simply has no new pack, and the packer keeps its published one.
 # Usage: tools/build_areas.sh <area|all> <minutes>
 A="$1"; LIM="${2:-23}"
-if [ "$A" = all ]; then AREAS="cervantes fastnet channel-area northsea-area irishsea-area biscay-area celtic-area solent-area tasman-area"; else AREAS="$A"; fi
+if [ "$A" = all ]; then AREAS="cervantes fastnet channel-area northsea-area irishsea-area biscay-area celtic-area solent-area tasman-area atlantic-area"; else AREAS="$A"; fi
 mkdir -p logs site
 ( while sleep 10; do free -m | awk '/Mem:/{print $3}'; done > logs/mem.txt ) & MP=$!
 for a in $AREAS; do

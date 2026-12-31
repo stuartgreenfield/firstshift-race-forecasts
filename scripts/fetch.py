@@ -16,6 +16,9 @@ HOURS = [h for h in HOURS_LONG if h <= 144]                                  # t
 # up to a day and a half ago has tidal stream from its start. Copernicus and Ifremer keep their past analyses beside the forecast.
 TIDE_PAST = int(os.environ.get('FS_TIDE_PAST', '36'))
 HOURS_TIDE = list(range(-TIDE_PAST, 0)) + HOURS
+# 31 Dec 2026 (RORC Transatlantic): a race that asks for more than ten days takes the ocean current for all the ten days Copernicus gives, every 3 hours
+OCEAN = bool(HOURS_LONG) and HOURS_LONG[-1] > 246
+HOURS_OCEAN = [h for h in range(-(TIDE_PAST // 3) * 3, 241, 3) if h <= HOURS_LONG[-1]]
 if os.environ.get('FS_BOX'):
     _b = [float(x) for x in os.environ['FS_BOX'].split(',')]; BOX = dict(s=_b[0], n=_b[1], w=_b[2], e=_b[3])
 OUT = os.environ.get('FS_DATA', os.path.join(os.path.dirname(__file__), 'data')); os.makedirs(OUT, exist_ok=True)
@@ -422,7 +425,7 @@ def regrid_mo(S, D, grid, res):
 
 
 # ---------- Copernicus Marine public zarr ----------
-def zarr(url, vars_, step_hours=1, past=False):
+def zarr(url, vars_, step_hours=1, past=False, hours=None):
     import numcodecs
     md = json.loads(get(url + '/.zmetadata'))['metadata']
     dec = lambda b, dt: np.frombuffer(numcodecs.Blosc().decode(b), dtype=dt)
@@ -447,7 +450,7 @@ def zarr(url, vars_, step_hours=1, past=False):
     tu = md['time/.zattrs'].get('units', '')
     if tu.startswith('hours'): times = times * 3600 + np.datetime64(tu.split('since ')[1][:19]).astype('datetime64[s]').astype(float)
     elif tu.startswith('minutes'): times = times * 60 + np.datetime64(tu.split('since ')[1][:19]).astype('datetime64[s]').astype(float)
-    want = T0 + np.array((HOURS_TIDE if past else HOURS)[::step_hours]) * 3600
+    want = T0 + np.array(hours if hours is not None else (HOURS_TIDE if past else HOURS)[::step_hours]) * 3600
     want = np.array([w for w in want if np.min(np.abs(times - w)) <= 1800])   # 12 Dec 2026: only the hours the store really holds
     idx = [int(np.argmin(np.abs(times - w))) for w in want]
     iy = np.where((lat >= BOX['s']) & (lat <= BOX['n']))[0]; ix = np.where((lon >= BOX['w']) & (lon <= BOX['e']))[0]
@@ -530,6 +533,7 @@ CM = 'https://s3.waw3-1.cloudferro.com'
 # Copernicus global ocean, 1/12 degree, hourly (21 Nov 2026, Sydney Hobart, F114): the ocean current (uo, vo, the East Australian
 # Current) plus the tidal stream (utide, vtide); the wave drift in the merged total is left out, as a yacht does not ride with it
 GLOCUR = f'{CM}/mdl-arco-geo-015/arco/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/geoChunked.zarr'
+GLOCUR_T = GLOCUR.replace('mdl-arco-geo-015', 'mdl-arco-time-015').replace('geoChunked', 'timeChunked')   # the same forecast stored hour by hour: one block holds the whole Atlantic box
 SOURCES = {
     'nwscur': (f'{CM}/mdl-arco-time-041/arco/NWSHELF_ANALYSISFORECAST_PHY_004_013/cmems_mod_nws_phy-cur_anfc_1.5km-2D_PT1H-i_202511/timeChunked.zarr', ['uo', 'vo']),
     'ibicur': (f'{CM}/mdl-arco-time-032/arco/IBI_ANALYSISFORECAST_PHY_005_001/cmems_mod_ibi_phy_anfc_0.027deg-2D_PT1H-m_202411/timeChunked.zarr', ['uo', 'vo']),
@@ -619,7 +623,7 @@ if __name__ == '__main__':
                 got = {}
                 for x in idx:
                     if x.get('param') not in ('10u', '10v') or x.get('type') != 'pf' or not (1 <= int(x.get('number', 0)) <= NM): continue
-                    k = (int(x['number']), x['param']); p_ = os.path.join(SHARED, f'ens_{d}{r}_{hh:03d}_{k[0]:02d}_{k[1]}' + ('' if AREA['w'] < 0 else f"_{AREA['s']:g}_{AREA['w']:g}") + '.npz')   # an area outside Europe keeps its own pieces
+                    k = (int(x['number']), x['param']); p_ = os.path.join(SHARED, f'ens_{d}{r}_{hh:03d}_{k[0]:02d}_{k[1]}' + ('' if AREA['s'] == 35.0 and AREA['w'] == -15.5 else f"_{AREA['s']:g}_{AREA['w']:g}") + '.npz')   # an area outside Europe keeps its own pieces
                     if not os.path.exists(p_):
                         buf = get(f'{base}/{stem}.grib2', (x['_offset'], x['_offset'] + x['_length'] - 1))
                         a, la, lo = grib_crop(buf, AREA); np.savez(p_, a=a, la=la, lo=lo)
@@ -719,6 +723,20 @@ if __name__ == '__main__':
                     open(os.path.join(nd, 'fssolc.json'), 'w').write(json.dumps(HN)); print('fssolc next: parts', sorted(HN['parts']), flush=True)
                 except Exception as e:
                     import shutil; shutil.rmtree(os.path.join(od, 'next'), ignore_errors=True); print('fssolc next: left out:', e, flush=True)
+        elif s == 'glocur' and OCEAN:   # 31 Dec 2026: a whole ocean (RORC Transatlantic): read hour by hour, averaged over 3 by 3 squares (0.25 degree, sea squares only), every 3 h
+            o, h, la, lo = zarr(GLOCUR_T, ['uo', 'vo', 'utide', 'vtide'], hours=HOURS_OCEAN)
+            ny, nx = len(la) // 3 * 3, len(lo) // 3 * 3
+            def by3(a):
+                a = a[:, :ny, :nx].reshape(a.shape[0], ny // 3, 3, nx // 3, 3); ok = np.isfinite(a); n = ok.sum(axis=(2, 4))
+                return np.where(n > 0, np.where(ok, a, 0).sum(axis=(2, 4)) / np.maximum(n, 1), np.nan).astype('f4')
+            uo, vo, ut, vt = (by3(o[k]) for k in ('uo', 'vo', 'utide', 'vtide')); u, v = uo + ut, vo + vt; h = np.asarray(h, float)
+            # Beyond the tenth day the stream is not forecast. Ocean currents change slowly, so the mean current of the last day (no tide) is
+            # held to the end of the wind forecast, rather than dropping to nothing in mid ocean; the layer's note says so.
+            last = float(h[-1]); far = HOURS_LONG[-1]
+            if last >= 150 and far > last + 6:
+                k = h > last - 25; mu, mv = np.nanmean(uo[k], axis=0), np.nanmean(vo[k], axis=0)
+                u = np.concatenate([u, mu[None], mu[None]]); v = np.concatenate([v, mv[None], mv[None]]); h = np.concatenate([h, [last + 6, float(far)]])
+            save(s, u=u, v=v, hours=h, lat=la[:ny].reshape(-1, 3).mean(1), lon=lo[:nx].reshape(-1, 3).mean(1), held_from=np.array(last))
         elif s == 'glocur':
             o, h, la, lo = zarr_geo(GLOCUR, ['uo', 'vo', 'utide', 'vtide'], past=True)
             save(s, u=o['uo'] + o['utide'], v=o['vo'] + o['vtide'], hours=h, lat=la, lon=lo)

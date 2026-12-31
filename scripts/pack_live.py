@@ -99,6 +99,7 @@ for k, name, note, sp, ev in [('ukv', 'Met Office UKV', 'UK 2 km model, hourly',
                                ('arome', 'Meteo-France AROME HD', 'France 1.1 km model (0.01°), hourly to 51 h; every second point in large areas', 3, 3), ('arpege', 'Meteo-France ARPEGE', 'Europe 0.1° model, hourly to 102 h', 1, 3)]:
     add('wind', k, name, note, ['u', 'v'], dict(u=0.01, v=0.01), sp, ev)
 for k, name, note in [('nwscur', 'Copernicus NW Shelf', 'tidal streams, 1.5 km hourly'), ('ibicur', 'Copernicus Iberia-Biscay-Ireland', 'tidal streams, 3 km hourly'), ('mars', 'Ifremer MARS2D', 'tidal streams round the Channel Islands and Cherbourg, 500 m hourly (Licence Ouverte)'), ('shom', 'SHOM tidal atlas', 'tidal streams round the Channel Islands, Alderney Race and Gulf of St Malo, 500 m hourly, timed from St Malo high water (Shom 2026, Licence Ouverte)'), ('glocur', 'Copernicus Global Ocean', 'ocean current and tidal stream, 1/12° (about 9 km) hourly')]:
+    if k == 'glocur' and int(static['course'].get('hours', 48)) > 246: note = 'ocean current and tidal stream, 0.25° every 3 hours for ten days; after that the last day\'s mean current is held'   # 31 Dec 2026: a whole ocean (fetch.py)
     add('tide', k, name, note, ['u', 'v'], dict(u=0.001, v=0.001), 2, 1)
 # 16 Dec 2026 (Stuart 12:5x, "App works it out"): the SHOM layer also carries its compact form: the atlas itself (both tide sizes, 13 frames,
 # 500 m, this area's part, sea cells only) as one file, and the St Malo high waters with their tide sizes. An app that knows the form works

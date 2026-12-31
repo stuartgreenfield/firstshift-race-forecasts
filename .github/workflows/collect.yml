@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        area: [cervantes, fastnet, channel-area, northsea-area, irishsea-area, biscay-area, celtic-area, solent-area, tasman-area]
+        area: [cervantes, fastnet, channel-area, northsea-area, irishsea-area, biscay-area, celtic-area, solent-area, tasman-area, atlantic-area]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
