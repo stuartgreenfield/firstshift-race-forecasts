@@ -1,0 +1,26 @@
+name: Area static (Atlantic)
+# Builds static/atlantic-area (NOAA ETOPO 2022 depth, OpenStreetMap coastline) for the RORC Transatlantic Race and commits it to this
+# branch only. Runs when the builder or the course file changes on branch area-atlantic; does nothing on any other branch.
+on:
+  push:
+    branches: [area-atlantic]
+    paths: ['scripts/make_static.py', 'config/atlantic-course.json', '.github/workflows/area-static-atlantic.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install --quiet numpy netCDF4 pyshp rasterio tifffile
+      - name: Build
+        env: { FS_COURSES: config/atlantic-course.json }
+        run: |
+          python3 scripts/make_static.py atlantic-area
+          ls -la static/atlantic-area
+      - name: Commit
+        run: |
+          git config user.name "FirstShift area builder"; git config user.email "actions@users.noreply.github.com"
+          git add static/atlantic-area; git commit -qm "Static files for atlantic-area (depth, coastline)" && git pull -q --rebase origin area-atlantic && git push -q origin HEAD:area-atlantic

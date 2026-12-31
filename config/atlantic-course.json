@@ -1,0 +1,9 @@
+{"races": [], "regions": [{
+ "id": "atlantic-area", "name": "RORC Transatlantic Race", "org": "RORC",
+ "region": {"s": 6.0, "n": 42.0, "w": -64.0, "e": -10.0}, "hours": 360,
+ "start": {"name": "Start line off Arrecife, Lanzarote", "lat": 28.942583, "lon": -13.554750},
+ "marks": [{"name": "Laid mark off Puerto Calero", "lat": 28.914833, "lon": -13.698833, "side": "port"}],
+ "finish": {"name": "Finish line off English Harbour, Antigua", "lat": 16.998617, "lon": -61.764350, "radius_nm": 0.5},
+ "depthSource": "etopo", "coastSource": "osm", "coastStep": 120,
+ "note": "Forecasts for the Atlantic from the Canary Islands to the Leeward Islands, 6 N to 42 N."
+}]}
