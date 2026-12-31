@@ -148,6 +148,7 @@ for v, m in (('full', 1), ('lite', 2)):
     dep[v] = dict(file=fn, runs=f'emodnet-{v}-runs.json', bytes=len(qb) + len(rj), gz=len(gzip.compress(qb, 6)) + len(gzip.compress(rj.encode(), 6)), lat0=float(la[0]), dlat=ss, ny=len(la), lon0=float(lo[0]), dlon=ss, nx=len(lo),
                   hours=None, z=dict(off=0, n=len(qb) // 2, scale=0.1), res_km=[round(ss * KM, 2), round(ss * KM * K, 2)], step_h=None, band=round(float(ins.mean()), 3))
     print('depth', v, dep[v]['gz'] / 1e6, 'MB gz')
+if R.get('depthLite') == 'full': dep['lite'] = dict(dep['full'])   # an ocean course with a mark close under a shore: the 900 m squares closed the way in, and the full file is only half a megabyte
 depth = dict(kind='depth', id='emodnet', name='EMODnet seabed depth' if DEPTH != 'etopo' else 'ETOPO 2022 seabed depth (NOAA)', note='shallower than 20 m and land only; deeper water marked deep', **dep)
 
 # ---- coastline bitmap for the whole box, 1/120 degree ----

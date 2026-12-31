@@ -265,6 +265,7 @@ for k, name, note, sp in [('nwswav', 'Copernicus NW Shelf waves', 'height, direc
     if z is not None:
         for q in ('hs', 'dir', 'tp'): z[q] = np.where(z[q] > 1000, np.nan, z[q])
         np.savez(f'{D}/{k}.npz', **{a: (b if a != 'hours' else b - (float(z['t0']) - T0) / 3600) for a, b in z.items()})
+    if k == 'ecwav' and int(static['course'].get('hours', 48)) > 246: sp = 2   # 31 Dec 2026: a whole ocean: every second point in the phone's file (0.5 degree; 16 MB to 4 MB)
     add('wave', k, name, note, ['hs', 'dir', 'tp'], dict(hs=0.01, dir=0.1, tp=0.01), sp, 3)
 
 _m = load('ecmet')
