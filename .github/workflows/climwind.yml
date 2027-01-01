@@ -1,7 +1,10 @@
 name: January average wind (Atlantic)
 # 1 Jan 2027: builds static/atlantic-area/climwind-jan.* once from the ERA5 climatology (WeatherBench 2) and commits it to branch climwind only.
-# Run by hand on branch climwind; does nothing on main. No app reads the file yet.
+# Runs when the builder or this file changes on branch climwind (Stuart 1 Jan 2027 17:07 'Yes' to one run); does nothing on main. No app reads the file yet.
 on:
+  push:
+    branches: [climwind]
+    paths: ['tools/build_climwind.py', '.github/workflows/climwind.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
