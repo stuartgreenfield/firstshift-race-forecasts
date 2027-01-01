@@ -1,0 +1,23 @@
+name: January average wind (Atlantic)
+# 1 Jan 2027: builds static/atlantic-area/climwind-jan.* once from the ERA5 climatology (WeatherBench 2) and commits it to branch climwind only.
+# Run by hand on branch climwind; does nothing on main. No app reads the file yet.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/climwind'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install --quiet numpy xarray zarr gcsfs
+      - name: Build
+        run: python3 tools/build_climwind.py static/atlantic-area
+      - name: Commit
+        run: |
+          git config user.name "FirstShift climate builder"; git config user.email "actions@users.noreply.github.com"
+          git add static/atlantic-area/climwind-jan.wasm static/atlantic-area/climwind-jan.json
+          git commit -qm "January average wind for atlantic-area (ERA5 1990 to 2019 via WeatherBench 2), branch climwind only" && git push -q origin HEAD:climwind
