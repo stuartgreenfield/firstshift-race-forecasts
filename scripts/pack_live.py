@@ -54,6 +54,7 @@ def load(k):
     except Exception as e: print('unreadable', k, e); return None                    # a failed fetch never stops the others
     if 'hours' not in z or z['hours'].dtype == object or not len(z['hours']): return None
     z['hours'] = z['hours'] + (float(z['t0']) - T0) / 3600   # every layer on the common clock
+    if 'held_from' in z and len(z['hours']) > 1 and z['hours'][-2] < h1 + 3 < z['hours'][-1]: z['hours'][-1] = h1 + 3.0   # 1 Jan 2027 (Stuart 11:49, no current): the held current's last step lay past the window's end and was cut off, so there was no current after day ten. It is the same current at every hour, so its step is put at the end of the window
     if not len(z['hours']) or z['hours'][-1] < h0 + 6: return None                  # too short to be useful
     return z
 
