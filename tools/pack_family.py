@@ -223,6 +223,10 @@ def do_family(pub, new, fam):
         else: same = all(ot.get(l['id']) == l.get('run_t0') for l in j.get('layers', []) if l.get('kind') in KINDS)
         if same:
             print(f'{a}: {fam} runs the same as published; the published pack (and its pre-routes) left as it is'); shutil.rmtree(os.path.join(new, a)); continue
+        if not os.path.isfile(os.path.join(pub, a, 'pack', 'pack.json')) and not any(l.get('kind') == 'tide' and l.get('id') in MAIN_TIDE for l in j.get('layers', [])):
+            # 31 Dec 2026 (NEW AREAS, the Atlantic): an area never published before comes in with its tide or current first. Without this the tide
+            # check below refused the WHOLE publish, every race's new winds with it, until Copernicus happened to come round.
+            print(f'{a}: a new area, held until its tide or current is published; every other area goes on'); shutil.rmtree(os.path.join(new, a)); continue
         use.append(a); print(f'{a}: new {fam} layers', ', '.join(ids))
         if 'overview' in j and not j['overview']:   # a pack built without ECMWF has overview None, which keep_old_layers would not replace:
             del j['overview']; json.dump(j, open(os.path.join(new, a, 'pack', 'pack.json'), 'w'), separators=(',', ':'))   # the published chart is kept

@@ -23,7 +23,7 @@ PER_AREA = HEAVY | {'metoffice', 'copernicus'}   # one job per area (UKV for nin
 LIMIT = {'ecmwf': 30}   # minutes for each area job (heavy) or the one build job (light), after the shared download (30 at most): ECMWF
 # about 45 to 60 in all (the plan's 45; the area jobs only cut the shared download, 8 to 15 minutes on 9 Dec), every other family 25
 LIGHT_LIMIT = 25
-AREAS = ['cervantes', 'fastnet', 'channel-area', 'northsea-area', 'irishsea-area', 'biscay-area', 'celtic-area', 'solent-area', 'tasman-area']
+AREAS = ['cervantes', 'fastnet', 'channel-area', 'northsea-area', 'irishsea-area', 'biscay-area', 'celtic-area', 'solent-area', 'tasman-area', 'atlantic-area']
 
 def family_of(model):
     if len(model) == 3 and model[0] == 'e' and model[1:].isdigit(): model = 'ens'   # ensemble members e01 to e10

@@ -11,20 +11,20 @@ MO = 'https://met-office-atmospheric-model-data.s3-eu-west-2.amazonaws.com'
 def _up3(h): return int(-(-h // 3) * 3)
 def _up6(h): return int(-(-h // 6) * 6)
 def _ec(h, r):   # ECMWF steps: hourly to 90, 3-hourly to 144, 6-hourly beyond; 06Z and 18Z end at 144
-    h = min(h, 144 if r in ('06', '18') else 240)
+    h = min(h, 144 if r in ('06', '18') else (360 if h > 246 else 240))   # 31 Dec 2026: an area that asks for more than ten days (the Atlantic, 366 h) waits for the last hour, 360; the others as before
     return h if h <= 90 else (_up3(h) if h <= 144 else _up6(h))
 def _iso(d, r): return f'{d[:4]}-{d[4:6]}-{d[6:]}T{r}:00:00Z'
 
 def url(src, d, r, need):
     if src == 'gfs':
-        h = min(need, 240); h = h if h <= 120 else _up3(h)
+        h = min(need, 360 if need > 246 else 240); h = h if h <= 120 else _up3(h)
         return f'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{r}/atmos/gfs.t{r}z.pgrb2.0p25.f{h:03d}.idx'
     if src in ('ecmwf', 'ecmet'):
         return f'{ECMWF_S3}/{d}/{r}z/ifs/0p25/oper/{d}{r}0000-{_ec(need, r)}h-oper-fc.index'
     if src == 'ecwav':
         return f'{ECMWF_S3}/{d}/{r}z/ifs/0p25/wave/{d}{r}0000-{_ec(need, r)}h-wave-fc.index'
     if src == 'aifs':
-        return f'{ECMWF_S3}/{d}/{r}z/aifs-single/0p25/oper/{d}{r}0000-{_up6(min(need, 240))}h-oper-fc.index'
+        return f'{ECMWF_S3}/{d}/{r}z/aifs-single/0p25/oper/{d}{r}0000-{_up6(min(need, 360 if need > 246 else 240))}h-oper-fc.index'
     if src == 'icon':
         h = min(need, 120); h = h if h <= 78 else _up3(h)
         return f'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/U_10M/r/{d[:4]}-{d[4:6]}-{d[6:]}T{r}%3A00/s/PT{h:03d}H00M.grib2'   # DWD's new address since 3 Dec 2026 (F1 A)

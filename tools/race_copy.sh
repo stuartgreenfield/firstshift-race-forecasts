@@ -62,12 +62,17 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   local XX=""; [ "$B" = live ] && XX=$XH; [ "$B" = test ] && XX=$XT
   if [ -n "$XX" ]; then XF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($XX)-[^/]+$" || true)
     if [ -n "$XF" ]; then XHB=$XX; echo "$B: exact ids $XX left out of the $B copy ($(echo "$XF" | wc -l) files)"; FILES=$(printf '%s\n%s\n' "$FILES" "$XF" | grep . || true); fi; fi
+  # 31 Dec 2026 (NEW AREAS): a race area this branch has no page for (<area>/index.html) is left out of its copy whole: the Atlantic is about 60 MB that release 393 could never show
+  local AH="" AF="" A
+  for A in ${HOLD_AREAS-atlantic-area}; do
+    if git -C "$SRC" cat-file -e "origin/site:$A/pack/pack.json" 2>/dev/null && ! git -C race cat-file -e "origin/$B:$A/index.html" 2>/dev/null; then AH="${AH:+$AH|}$A"; fi; done
+  if [ -n "$AH" ]; then AF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^($AH)/"); echo "$B: no page for $AH, left out of the $B copy ($(echo "$AF" | wc -l) files)"; FILES=$(printf '%s\n%s\n' "$FILES" "$AF" | grep . | sort -u); fi
   # 1 Jan 2027 (Stuart 08:16, "A size limit must not freeze the app ever"): a file over 25 MiB no longer stops the whole copy. It is left out
   # of this copy, and its layer is taken out of ITS area's pack.json only, so no phone asks for a file that is not there; everything else goes on.
   BIGF=$(git -C "$SRC" ls-tree -r -l origin/site | awk -v m=$MAXB '$4 > m {print $5}')
   if [ -n "$BIGF" ]; then echo "$B: OVER 25 MiB, left out of the $B copy with their layers (everything else goes on): $(echo $BIGF)"; FILES=$(printf '%s\n%s\n' "$FILES" "$BIGF" | grep . | sort -u); fi
   local SW="" NEWF="" F
-  if [ -n "$SWAP" ] && [[ " ${SWAP_BRANCHES-test live} " == *" $B "* ]]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
+  if [ -n "$SWAP" ] && [[ " ${SWAP_BRANCHES-test live} " == *" $B "* ]]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" | grep -vE "^(${AH:-none})/" || true); [ -n "$NEWF" ] || SW=""; fi
   if [ -z "$FILES" ] && [ -z "$SW" ]; then copy "$B" "$SRC"; return $?; fi
   [ -n "$OUT" ] && echo "$B: its code does not know $OUT: left out of the $B copy"; echo "$B: $(echo "$FILES" | grep -c . ) files left out of the $B copy in all"
   [ -n "$SW" ] && echo "$B: ${SW%%=*} given to the $B copy as ${SW#*=} ($(echo "$NEWF" | wc -l) files)"
@@ -88,7 +93,7 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
     done
   fi
   [ -z "$FILES" ] || echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
-  for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
+  for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$' | grep -vE "^(${AH:-none})/"); do
     NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" TG="$TG" XH="$XHB" BIGF="$BIGF" AREA="${P%%/*}" python3 -c '
 import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
