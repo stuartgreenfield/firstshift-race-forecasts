@@ -2,7 +2,7 @@
 Runs on GitHub Actions every six hours; also runs on a laptop. Usage: python3 scripts/build.py [race ...]"""
 import os, sys, time, json, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-RACES = sys.argv[1:] or ['cervantes', 'fastnet', 'channel-area', 'northsea-area', 'irishsea-area', 'biscay-area', 'celtic-area', 'solent-area', 'tasman-area']
+RACES = sys.argv[1:] or ['cervantes', 'fastnet', 'channel-area', 'northsea-area', 'irishsea-area', 'biscay-area', 'celtic-area', 'solent-area', 'tasman-area', 'atlantic-area']
 SOURCES = ['ecmwf', 'aifs', 'gfs', 'ukv', 'mog', 'icon', 'arome', 'arpege', 'nwscur', 'ibicur', 'nwsssh', 'ibissh', 'fssolc', 'nwswav', 'ecwav', 'ecmet', 'mars', 'shom', 'ens', 'glocur']
 # F4 (Stuart 25 Nov 2026 15:30, "F1, F2, F6, F8 now, then F4, F5"): a run started for the models that have just landed (FS_ONLY, for example
 # "gfs,icon") fetches only those; the publish step carries every other layer across from the live pack unchanged (keep_old_layers.py), so one
