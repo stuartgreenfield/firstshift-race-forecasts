@@ -24,9 +24,10 @@ now_h = (time.time() - T0) / 3600
 h0 = max(0, int(np.floor(now_h - 1))); h1 = int(static['course'].get('hours', 48))
 print('window', h0, h1, 'hours after', time.strftime('%Y-%m-%d %H:%MZ', time.gmtime(T0)))
 
-def pack_layer(lid, v, la, lo, hours, fields, scale, cell_nm, lo_h=None):
+def pack_layer(lid, v, la, lo, hours, fields, scale, cell_nm, lo_h=None, hi_h=None):
     lo_h = h0 - 3 if lo_h is None else lo_h   # 12 Dec 2026: tide layers pass the start of their model run (see add)
-    keep = [i for i, h in enumerate(hours) if lo_h <= h <= h1 + 3]
+    hi_h = h1 + 3 if hi_h is None else min(hi_h, h1 + 3)   # 1 Jan 2027: a layer shortened to stay under the host's file size limit (see add)
+    keep = [i for i, h in enumerate(hours) if lo_h <= h <= hi_h]
     hours = [float(hours[i]) for i in keep]
     LA, LO = np.meshgrid(la, lo, indexing='ij'); ins = excess(LA, LO) <= cell_nm * 1.5
     rows = []; n = 0
@@ -60,6 +61,7 @@ def thin(z, keys, sp=1, every=1):
     hrs = z['hours']; keep = np.array([i for i, h in enumerate(hrs) if round(h) % every == 0])
     return z['lat'][::sp], z['lon'][::sp], hrs[keep], {k: z[k][keep][:, ::sp, ::sp] for k in keys}
 
+LIMIT_B = 23_500_000   # 1 Jan 2027: every file stays under Cloudflare Pages' 25 MiB per file, with room (as scripts/coastal.py)
 layers = []; runs = {}
 try: RECV = json.load(open(f'{D}/received.json'))
 except Exception: RECV = {}
@@ -84,12 +86,26 @@ def add(kind, k, name, note, keys, sc, sp, ev):
         if fsp == 1 and kind not in ('tide', 'level') and lo_h < h0 - 3:   # never lose detail for the earlier hours: drop them first
             lo_h = h0 - 3; print(k, 'too big with the hours since its run began: kept from 4 h before now, at full detail'); continue
         fsp += 1
+    # 1 Jan 2027 (Stuart 08:16, "A size limit must not freeze the app ever"): NO file over the host's limit is ever made. Past 4 the full
+    # layer is thinned further, to 8; then the far end of the forecast is cut, a day at a time; if even a day will not fit, the layer is
+    # left out of this area (the others carry on). A file over the limit would stop the test and live copies and the phones getting it.
+    hi_h = None; short = ''
+    while full['bytes'] > LIMIT_B:
+        if fsp < 8: fsp += 1
+        else:
+            top = max(x for x in h_ if x <= h1 + 3) if hi_h is None else hi_h
+            hi_h = top - 24
+            if hi_h <= max(h0, lo_h) + 24: print(k, 'LEFT OUT of this area: over', LIMIT_B, 'bytes even with one day kept'); return
+        la_, lo_, h_, f_ = thin(z, keys, fsp, 1)
+        full = pack_layer(k, 'full', la_, lo_, h_, f_, sc, cell(la_, lo_), lo_h, hi_h)
+    if hi_h is not None:
+        short = '; shortened to %d h ahead to stay under the host\'s file size limit' % round(hi_h - now_h); print(k, 'full shortened to', round(hi_h - now_h), 'h ahead, thinned by', fsp, full['bytes'], 'bytes')
     if fsp > 1: print(k, 'full thinned by', fsp)
     sp = max(sp, fsp)   # 11 Dec 2026 (Stuart 10:30): the phone ("lite") file is never finer, so never larger, than the computer ("full") one
-    la, lo, h, f = thin(z, keys, sp, ev); lite = pack_layer(k, 'lite', la, lo, h, f, sc, cell(la, lo), lo_h)
+    la, lo, h, f = thin(z, keys, sp, ev); lite = pack_layer(k, 'lite', la, lo, h, f, sc, cell(la, lo), lo_h, hi_h)
     if lite['bytes'] > full['bytes']: lite = full; print(k, 'lite would be larger than full: the full file is used for both')
     run = time.strftime('%HZ %a %d %b', time.gmtime(float(z['t0']))); runs[k] = run
-    layers.append(dict(kind=kind, id=k, name=name, note=note + ', run ' + run, full=full, lite=lite, run_t0=float(z['t0']), recv=RECV.get(k, {}).get('at'), latest=RECV.get(k, {}).get('latest'), newest=RECV.get(k, {}).get('newest')))
+    layers.append(dict(kind=kind, id=k, name=name, note=note + ', run ' + run + short, full=full, lite=lite, run_t0=float(z['t0']), recv=RECV.get(k, {}).get('at'), latest=RECV.get(k, {}).get('latest'), newest=RECV.get(k, {}).get('newest')))
 
 for k, name, note, sp, ev in [('ukv', 'Met Office UKV', 'UK 2 km model, hourly', 2, 3),
                                ('ukvl', 'Met Office UKV long', 'UK 2 km model, 03Z and 15Z runs: hourly to 54 h, then 3-hourly to 120 h', 2, 3),

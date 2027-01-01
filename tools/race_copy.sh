@@ -31,7 +31,7 @@ TAG=${SWAP_TAG-r2}; TG=${TAG:+-$TAG}
 XH=${XHOLD_LIVE-fssol_t1[4-7]}
 # TEST: nothing held by exact id (XHOLD_TEST may name ids). The coastal layers reach the site only once scripts/coastal.py says ON (23 Dec 2026).
 XT=${XHOLD_TEST-}
-MAXB=26214400   # Cloudflare Pages refuses any file over 25 MiB, and one such file stops the whole site publishing (TOOLS 07:35)
+MAXB=26214400   # Cloudflare Pages refuses any file over 25 MiB, and one such file stops the whole site publishing (TOOLS 07:35). 1 Jan 2027: held_copy leaves such a file out, with its layer in its own area; copy() still refuses as the last check
 git -C "$SRC" fetch -q origin +refs/heads/site:refs/remotes/origin/site
 [ -d race/.git ] || { echo "race_copy: no race/ clone of firstshift-race"; exit 1; }
 git -C race fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
@@ -45,7 +45,7 @@ copy() {   # $1 branch, $2 source checkout
 }
 
 held_copy() {   # $1 branch: the copy without the layers that branch's code does not know. Every step checked: on any fault, return 1 (the other copy still runs)
-  local B=$1 OUT="" FILES="" RE="" L P NEWB TREE C id IDS="$HOLD_ALL"
+  local B=$1 OUT="" FILES="" RE="" L P NEWB TREE C id IDS="$HOLD_ALL" BIGF=""
   [ "$B" = live ] && IDS="$HOLD $HOLD_ALL"
   for id in $IDS; do
     # the branch's pages name the id (as a quoted string in their scripts) only once their code knows the layer. 19 Dec 2026: any
@@ -62,10 +62,14 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   local XX=""; [ "$B" = live ] && XX=$XH; [ "$B" = test ] && XX=$XT
   if [ -n "$XX" ]; then XF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/($XX)-[^/]+$" || true)
     if [ -n "$XF" ]; then XHB=$XX; echo "$B: exact ids $XX left out of the $B copy ($(echo "$XF" | wc -l) files)"; FILES=$(printf '%s\n%s\n' "$FILES" "$XF" | grep . || true); fi; fi
+  # 1 Jan 2027 (Stuart 08:16, "A size limit must not freeze the app ever"): a file over 25 MiB no longer stops the whole copy. It is left out
+  # of this copy, and its layer is taken out of ITS area's pack.json only, so no phone asks for a file that is not there; everything else goes on.
+  BIGF=$(git -C "$SRC" ls-tree -r -l origin/site | awk -v m=$MAXB '$4 > m {print $5}')
+  if [ -n "$BIGF" ]; then echo "$B: OVER 25 MiB, left out of the $B copy with their layers (everything else goes on): $(echo $BIGF)"; FILES=$(printf '%s\n%s\n' "$FILES" "$BIGF" | grep . | sort -u); fi
   local SW="" NEWF="" F
   if [ -n "$SWAP" ] && [[ " ${SWAP_BRANCHES-test live} " == *" $B "* ]]; then SW=$SWAP; NEWF=$(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E "^[^/]+/pack/${SW%%=*}_t[0-9]+-[^/]+$" || true); [ -n "$NEWF" ] || SW=""; fi
   if [ -z "$FILES" ] && [ -z "$SW" ]; then copy "$B" "$SRC"; return $?; fi
-  echo "$B: its code does not know $OUT: left out of the $B copy ($(echo "$FILES" | grep -c . ) files)"
+  [ -n "$OUT" ] && echo "$B: its code does not know $OUT: left out of the $B copy"; echo "$B: $(echo "$FILES" | grep -c . ) files left out of the $B copy in all"
   [ -n "$SW" ] && echo "$B: ${SW%%=*} given to the $B copy as ${SW#*=} ($(echo "$NEWF" | wc -l) files)"
   # a version of the published forecasts without those layers, made inside this repository (nothing is pushed anywhere)
   # 19 Dec 2026: the folder is named firstshift-race-forecasts, because TOOLS's push step (push_race_test.sh, forecast source guard of
@@ -85,9 +89,18 @@ held_copy() {   # $1 branch: the copy without the layers that branch's code does
   fi
   [ -z "$FILES" ] || echo "$FILES" | git -C "$SRC" update-index --force-remove --stdin || return 1
   for P in $(git -C "$SRC" ls-tree -r --name-only origin/site | grep -E '^[^/]+/pack/pack\.json$'); do
-    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" TG="$TG" XH="$XHB" python3 -c '
+    NEWB=$(git -C "$SRC" show "origin/site:$P" | HOLD="$OUT" SW="$SW" TG="$TG" XH="$XHB" BIGF="$BIGF" AREA="${P%%/*}" python3 -c '
 import json, os, re, sys
 m = json.load(sys.stdin); hold = set(os.environ["HOLD"].split())
+big = {f.split("/")[-1] for f in os.environ.get("BIGF", "").split() if f.startswith(os.environ["AREA"] + "/pack/")}
+if big:   # 1 Jan 2027: a layer with a file over 25 MiB is taken out of this area only
+    def names(o):
+        if isinstance(o, dict): return ([str(o["file"])] if "file" in o else []) + [x for v in o.values() for x in names(v)]
+        if isinstance(o, list): return [x for v in o for x in names(v)]
+        return []
+    gone = [l.get("id") for l in m.get("layers", []) if isinstance(l, dict) and big & set(names(l))]
+    m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and l.get("id") in gone)]
+    for k in gone: (m.get("runs") or {}).pop(k, None)
 if os.environ.get("XH"):   # exact ids held from this copy (23 Dec 2026)
     xh = re.compile("(" + os.environ["XH"] + ")$")
     m["layers"] = [l for l in m.get("layers", []) if not (isinstance(l, dict) and xh.match(str(l.get("id"))))]
@@ -143,7 +156,7 @@ if any(xh.match(str(l.get("id"))) for l in m["layers"] if isinstance(l, dict)): 
 RC=0
 # the test copy first, so a fault in the live copy never holds up the test site (Stuart: keeping the test site working comes first)
 for B in $(for b in $BRANCHES; do [ "$b" = live ] || echo "$b"; done) $(for b in $BRANCHES; do [ "$b" = live ] && echo live; done); do
-  if [ -n "$HOLD_ALL" ] || { [ "$B" = live ] && [ -n "$HOLD" ]; }; then
+  if [ -n "$HOLD_ALL" ] || { [ "$B" = live ] && [ -n "$HOLD" ]; } || git -C "$SRC" ls-tree -r -l origin/site | awk -v m=$MAXB '$4 > m {f=1} END{exit !f}'; then
     held_copy "$B" || { echo "$B: not refreshed, the $B copy without the new layers failed (see above)"; RC=1; }
   else
     copy "$B" "$SRC" || RC=1
