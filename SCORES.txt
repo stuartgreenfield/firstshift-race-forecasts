@@ -1,80 +1,80 @@
 
-0 to 12 hours ahead: 185 comparisons (too few to judge: wait for 200)
+0 to 12 hours ahead: 207 comparisons
 model    mean kn  typical kn  direction  whole wind kn
-arpege      +0.8         2.5          8            5.2
-aifs        -1.8         2.8          8            5.3
-ecmwf       -1.2         2.7          8            5.4
-mog         -0.0         2.5          9            5.5
-icon        -0.2         2.6          9            5.8
-arome       +1.0         2.9          9            6.0
+arpege      +0.8         2.5          8            5.1
+aifs        -1.8         2.9          8            5.4
+ecmwf       -1.1         2.8          8            5.4
+mog         +0.1         2.5          9            5.6
+icon        -0.0         2.6          9            5.7
+arome       +1.1         2.8          9            6.0
+ukvl        -1.0         3.2         10            6.3
 ukv         -0.8         2.7          9            6.3
 ukvh        -0.8         2.7          9            6.3
-ukvl        -1.0         3.2         10            6.4
-gfs         -0.2         2.5         10            6.9
+gfs         -0.2         2.5         10            6.8
 
-12 to 24 hours ahead: 163 comparisons (too few to judge: wait for 200)
+12 to 24 hours ahead: 185 comparisons (too few to judge: wait for 200)
 model    mean kn  typical kn  direction  whole wind kn
-arpege      +0.6         2.5          9            5.4
-ecmwf       -1.3         2.9          8            5.6
-aifs        -2.0         2.9          8            5.7
-icon        -0.2         2.5          9            5.7
-mog         -0.2         2.7          8            6.1
-arome       +0.8         2.6         10            6.2
-ukv         -1.3         3.3          9            6.4
-ukvh        -1.3         3.3          9            6.4
-ukvl        -0.8         3.2          9            6.5
-gfs         +0.3         2.9         10            7.8
+arpege      +0.6         2.6          9            5.5
+ecmwf       -1.1         2.9          9            5.7
+aifs        -1.8         3.0          8            5.8
+icon        +0.0         2.7          9            6.0
+mog         -0.1         2.7          9            6.3
+arome       +0.9         2.6         10            6.3
+ukvl        -0.6         3.2          9            6.4
+ukv         -1.0         3.4         10            6.5
+ukvh        -1.0         3.4         10            6.5
+gfs         +0.6         2.9         10            7.6
 
-24 to 48 hours ahead: 142 comparisons (too few to judge: wait for 200)
+24 to 48 hours ahead: 164 comparisons (too few to judge: wait for 200)
 model    mean kn  typical kn  direction  whole wind kn
-arpege      +0.7         3.0          9            6.0
-ecmwf       -1.3         3.0          9            6.1
-icon        -0.5         2.9          9            6.4
-aifs        -1.5         3.2          9            7.1
-arome       +1.2         3.2         10            7.2
-ukvl        -0.8         3.2         10            7.4
-mog         +1.0         2.9          9            7.5
-ukv         -0.7         3.5         10            7.7
-ukvh        -0.7         3.5         10            7.7
-gfs         -0.1         3.2         11            8.3
+arpege      +0.6         3.0         10            6.1
+ecmwf       -1.3         3.3          9            6.4
+icon        -0.2         3.0         10            6.5
+aifs        -1.4         3.2          9            7.1
+arome       +1.1         3.2         10            7.2
+mog         +0.9         3.0         10            7.4
+ukvl        -0.8         3.3         11            7.5
+ukv         -0.8         3.4         10            7.6
+ukvh        -0.8         3.4         10            7.6
+gfs         +0.5         3.4         11            8.1
 
-48 to 72 hours ahead: 108 comparisons (too few to judge: wait for 200)
+48 to 72 hours ahead: 132 comparisons (too few to judge: wait for 200)
 left out, forecast too short: arome, ukv, ukvh
 model    mean kn  typical kn  direction  whole wind kn
-arpege      +1.4         3.2         10            6.8
-mog         -0.1         3.1         11            7.2
-icon        +0.0         3.1         14            7.8
-ecmwf       -1.1         3.3         14            8.8
-aifs        -1.0         3.1         13            9.3
-ukvl        -2.4         3.5         16            9.6
-gfs         +1.3         4.6         17           10.7
+arpege      +0.9         3.4         11            7.0
+mog         +0.3         3.2         12            7.2
+icon        +0.5         3.3         14            7.7
+ecmwf       -1.1         3.5         14            8.6
+aifs        -0.8         3.2         12            8.9
+ukvl        -2.2         3.6         17            9.6
+gfs         +1.3         4.3         16           10.1
 
-72 to 120 hours ahead: 60 comparisons (too few to judge: wait for 200)
+72 to 120 hours ahead: 84 comparisons (too few to judge: wait for 200)
 left out, forecast too short: arome, mog, ukv, ukvh
 model    mean kn  typical kn  direction  whole wind kn
-aifs        -0.8         3.3         15            9.9
-ecmwf       -0.8         3.8         20           11.2
-icon        -1.2         4.2         15           12.4
-arpege      +2.3         4.8         15           12.8
-ukvl        -1.1         7.0         18           14.1
-gfs         +0.5         5.7         30           17.2
+aifs        -0.9         3.4         14            9.1
+ecmwf       -1.1         4.2         18           10.3
+icon        -0.7         4.2         14           11.2
+arpege      +1.3         4.6         16           11.6
+ukvl        +0.2         6.6         22           13.9
+gfs         -0.4         5.8         27           15.6
 
 Buoy wind as a percentage of the forecast, by forecast wind, 0 to 48 hours ahead (n). Buoy height is not allowed for yet.
 model       0 to 10 kn   10 to 15 kn   15 to 20 kn   20 to 25 kn   25 to 30 kn      30 kn up
-aifs           73% (9)     103% (20)    110% (138)    109% (258)     108% (63)     102% (47)
-arome        101% (72)    101% (114)    104% (382)     97% (896)    94% (1055)     91% (326)
-arpege        98% (80)    109% (116)    104% (432)    98% (1004)    95% (1127)     95% (347)
-ecmwf         84% (26)     106% (36)    110% (211)    105% (510)    102% (175)      99% (89)
-gfs          104% (57)    101% (113)    105% (527)   100% (1230)     98% (828)     94% (351)
-icon         103% (72)    103% (108)    105% (528)   100% (1254)     99% (880)    100% (264)
-mog           88% (17)      91% (35)    104% (138)     99% (429)     97% (321)     97% (107)
-ukv          105% (72)    119% (125)    109% (715)   104% (1181)    100% (773)     98% (240)
-ukvh         105% (72)    119% (121)    109% (705)   104% (1168)    100% (764)     98% (240)
-ukvl          96% (78)    118% (156)    111% (684)   104% (1109)     99% (835)     98% (244)
+aifs           73% (9)     101% (22)    107% (183)    108% (274)     110% (72)     102% (47)
+arome        109% (76)    101% (135)    102% (476)    96% (1006)    94% (1076)     91% (337)
+arpege        98% (80)    106% (132)    102% (568)    98% (1115)    95% (1141)     96% (355)
+ecmwf         84% (26)     106% (38)    106% (272)    105% (547)    103% (180)     100% (92)
+gfs          104% (57)    100% (117)    101% (640)    99% (1354)     98% (854)     95% (369)
+icon         103% (72)    103% (108)    102% (655)    99% (1379)     99% (901)    101% (276)
+mog           88% (17)      92% (38)    101% (187)     98% (473)     97% (327)     98% (113)
+ukv          107% (78)    117% (166)    108% (824)   103% (1279)    100% (793)     99% (251)
+ukvh         107% (78)    117% (162)    108% (814)   103% (1266)    100% (784)     99% (251)
+ukvl         105% (84)    116% (189)    109% (803)   103% (1204)     99% (854)     99% (257)
 
 Ensemble: how often the buoy lies inside the range of the members (an honest 10 would hold it 82% of the time)
-  0 to  12 h ahead: inside  56%, buoy below all  12%, above all  32% (202)
- 12 to  24 h ahead: inside  61%, buoy below all  10%, above all  30% (178) too few to judge
- 24 to  48 h ahead: inside  63%, buoy below all  14%, above all  23% (155) too few to judge
- 48 to  72 h ahead: inside  69%, buoy below all  13%, above all  19% (108) too few to judge
- 72 to 120 h ahead: inside  53%, buoy below all  23%, above all  23% (60) too few to judge
+  0 to  12 h ahead: inside  54%, buoy below all  15%, above all  31% (226)
+ 12 to  24 h ahead: inside  58%, buoy below all  12%, above all  29% (202)
+ 24 to  48 h ahead: inside  61%, buoy below all  16%, above all  23% (179) too few to judge
+ 48 to  72 h ahead: inside  70%, buoy below all  14%, above all  17% (132) too few to judge
+ 72 to 120 h ahead: inside  63%, buoy below all  18%, above all  19% (84) too few to judge
